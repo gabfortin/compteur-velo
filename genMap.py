@@ -50,8 +50,15 @@ def is_within_window(date_str):
         return False
 
 for instance in data.keys():
-    for direction in data[instance].keys():
-        data[instance][direction] = [row for row in data[instance][direction] if is_within_window(row['periode'])]
+    for direction in list(data[instance].keys()):
+        rows = [row for row in data[instance][direction] if is_within_window(row['periode'])]
+        # Une direction sans données dans la fenêtre (ex. ancienne direction vide
+        # remplacée par « Nord ») ne compte plus : sinon le libellé du menu
+        # croit à tort que le compteur a plusieurs directions.
+        if rows:
+            data[instance][direction] = rows
+        else:
+            del data[instance][direction]
 
 # ── Classifier les compteurs sur fût (det-) ───────────────────────────────────
 def classify_det_quality(det_data):
