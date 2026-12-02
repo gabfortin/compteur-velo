@@ -7,10 +7,10 @@
     <script data-goatcounter="https://gabfortin.goatcounter.com/count"
             async src="//gc.zgo.at/count.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="assets/vendor/carte/maplibre-gl.css?v=2.11.0"/>
-    <link rel="stylesheet" href="assets/vendor/carte/carte.css?v=2.11.0"/>
-    <script src="assets/vendor/carte/maplibre-gl.js?v=2.11.0"></script>
-    <script src="assets/vendor/carte/carte.js?v=2.11.0"></script>
+    <link rel="stylesheet" href="assets/vendor/carte/maplibre-gl.css?v=2.12.0"/>
+    <link rel="stylesheet" href="assets/vendor/carte/carte.css?v=2.12.0"/>
+    <script src="assets/vendor/carte/maplibre-gl.js?v=2.12.0"></script>
+    <script src="assets/vendor/carte/carte.js?v=2.12.0"></script>
     <title>Compteurs Vélo Montréal</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" href="favico.png">
@@ -42,15 +42,15 @@
      "description": "Passages de cyclistes à Montréal, compteur par compteur, à partir des données ouvertes de la Ville.",
      "author": {"@type": "Person", "name": "Gabriel Fortin", "url": "https://gabfortin.com"}}
     </script>
-    <link rel="stylesheet" href="fonts/polices.css?v=2.11.0">
-    <link rel="stylesheet" href="fonts/plex-sans.css?v=2.11.0">
-    <link rel="stylesheet" href="assets/chargement.css?v=2.11.0">
-    <link rel="stylesheet" href="assets/chargement-velo.css?v=2.11.0">
-    <link rel="stylesheet" href="assets/style.css?v=2.11.0">
-    <link rel="stylesheet" href="assets/sobriete.css?v=2.11.0" />
-    <link rel="stylesheet" href="assets/banniere.css?v=2.11.0">   <!-- style E « Dashboard bannière » -->
-    <link rel="stylesheet" href="assets/coupes.css?v=2.11.0">     <!-- bannière et fenêtre « coupes dans le vélo » -->
-    <script src="assets/vendor/chartjs/chart.umd.min.js?v=2.11.0"></script>
+    <link rel="stylesheet" href="fonts/polices.css?v=2.12.0">
+    <link rel="stylesheet" href="fonts/plex-sans.css?v=2.12.0">
+    <link rel="stylesheet" href="assets/chargement.css?v=2.12.0">
+    <link rel="stylesheet" href="assets/chargement-velo.css?v=2.12.0">
+    <link rel="stylesheet" href="assets/style.css?v=2.12.0">
+    <link rel="stylesheet" href="assets/sobriete.css?v=2.12.0" />
+    <link rel="stylesheet" href="assets/banniere.css?v=2.12.0">   <!-- style E « Dashboard bannière » -->
+    <link rel="stylesheet" href="assets/coupes.css?v=2.12.0">     <!-- bannière et fenêtre « coupes dans le vélo » -->
+    <script src="assets/vendor/chartjs/chart.umd.min.js?v=2.12.0"></script>
     <script>
         // Thème sombre : couleurs par défaut des graphiques (texte, grilles), mises à jour si le mode change
         (function() {
@@ -141,7 +141,7 @@
                     <path d="M12 11v6.2" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
                 </svg>
             </button>
-            <script src="assets/don.js?v=2.11.0"></script>
+            <script src="assets/don.js?v=2.12.0"></script>
             <a href="https://www.instagram.com/gabrielfortin.mtl" id="topbar-instagram" title="@gabrielfortin.mtl" target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
@@ -155,7 +155,7 @@
             </a>
         </div>
     </nav>
-    <script src="assets/titre-barre.js?v=2.11.0" data-barre="#topbar" data-titre="#main-header h1"></script>
+    <script src="assets/titre-barre.js?v=2.12.0" data-barre="#topbar" data-titre="#main-header h1"></script>
     <script>
         // « Plus » regroupe Vue Globale, Arrondissements et BIXI (mobile)
         const moreBtn = document.getElementById('nav-more');
@@ -794,6 +794,31 @@
         <section class="coupes-ecran">
           <div class="coupes-contenu">
             <p class="titre-geant moyen apparait">Le vélo mérite mieux qu'une coupe.</p>
+            <p class="coupes-question apparait">Qu'est-ce qu'on peut faire&nbsp;?</p>
+            <p class="defiler apparait">Faites défiler <span aria-hidden="true">↓</span></p>
+          </div>
+        </section>
+
+        <!-- Carte « Deviens membre », comme la fin de recap-velo
+             (demande de Gabriel, 2 décembre 2026) -->
+        <section class="coupes-ecran coupes-ecran-membre" aria-labelledby="coupes-membre-titre">
+          <div class="coupes-contenu">
+            <div class="coupes-carte apparait">
+              <img class="coupes-carte-photo" src="img/Gabriel%20Fortin.jpg" alt="" width="96" height="96" loading="lazy">
+              <h2 class="coupes-carte-titre" id="coupes-membre-titre">Je suis Gabriel Fortin, élu avec Projet Montréal.</h2>
+              <p class="coupes-carte-texte">Et je vais me battre pour qu'on puisse continuer à développer le vélo à Montréal.</p>
+              <p class="coupes-carte-appel">Tu veux te joindre à nous pour le vélo&nbsp;?</p>
+              <div class="coupes-carte-actions">
+                <a class="coupes-carte-bouton membre" href="https://monelection.org/form/member/o4vIfObJTxZ3Tq2NPiM3csXv8kV6E5?solliciteur_id=70497" target="_blank" rel="noopener">Deviens membre</a>
+                <a class="coupes-carte-bouton petit soutenir" href="https://monelection.org/form/donation/ph3NOVdJvWkoW5Jdckfa2uIXecmKGo?solliciteur_id=70497" target="_blank" rel="noopener">Me soutenir</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sources à la toute fin (demande de Gabriel, 2 décembre 2026) -->
+        <section class="coupes-ecran">
+          <div class="coupes-contenu">
             <p class="surtitre apparait">Sources</p>
             <ul class="sources apparait">
               <li><a href="https://mtl.ged.montreal.ca/constellio/?collection=mtlca&amp;portal=REPDOCVDM#!displayDocument/00000131194" target="_blank" rel="noopener">PDI 2026-2035, fiches détaillées</a> et <a href="https://mtl.ged.montreal.ca/constellio/?collection=mtlca&amp;portal=REPDOCVDM#!displayDocument/00000161940" target="_blank" rel="noopener">PDI 2027-2036, fiches détaillées</a> (Ville de Montréal) : programmes 45000 et 28040.</li>
@@ -811,8 +836,8 @@
         <p>Initiative indépendante : ni produite ni approuvée par la Ville de Montréal ni par BIXI.</p>
         <p>Développé par <a href="https://gabfortin.com" target="_blank" rel="noopener">Gabriel Fortin</a> · <a href="confidentialite.html">Confidentialité</a> · v<span id="app-version"></span></p>
     </footer>
-    <script src="assets/apropos.js?v=2.11.0"></script>
-    <script src="assets/boot.js?v=2.11.0"></script>
-    <script src="assets/coupes.js?v=2.11.0"></script>
+    <script src="assets/apropos.js?v=2.12.0"></script>
+    <script src="assets/boot.js?v=2.12.0"></script>
+    <script src="assets/coupes.js?v=2.12.0"></script>
 </body>
 </html>
