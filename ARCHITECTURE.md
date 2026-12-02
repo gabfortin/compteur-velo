@@ -30,6 +30,7 @@ compteur-velo/
 │   ├── style.css            # Styles de la page (base du style B)
 │   ├── sobriete.css         # Sobriété du style B (chargée après style.css)
 │   ├── banniere.css         # Style E : barre et bas noirs, bannière de couleur (chargée en dernier)
+│   ├── coupes.css, coupes.js # Bannière rouge de l'accueil et fenêtre « coupes dans le vélo » (budget 2027 ; chiffres : DONNEES.md)
 │   ├── boot.js              # Charge data/site.json, construit les menus et les blocs, puis lance app.js
 │   ├── app.js               # Logique de la page (graphiques, carte, onglets)
 │   ├── apropos.js           # Bouton « i » et fenêtre « À propos » (composant commun)

@@ -271,3 +271,20 @@ Les **avertissements** (non bloquants) signalent des limites de méthode — par
 ### `test_site_values.py` — chiffres affichés par la page
 
 Ouvre la page dans Chromium (Playwright) et compare chaque chiffre affiché à sa valeur recalculée en Python depuis `data/site.json`, selon la définition affichée à l'utilisateur : statistiques de chaque compteur sur 7, 30, 90, 180 et 365 jours ; cartes, classement et graphique annuel de la Vue globale ; cartes, liste des compteurs, météo, jours record et moyennes mensuelles de **chaque arrondissement** ; cartes, saisons, BIXI l'hiver et explorateur de **chaque compteur** de l'onglet Vélo d'hiver ; cartes, tableau annuel et détail mensuel de **chaque année** BIXI (réseau et Montréal) ; cartes, chiffres clés, graphiques, destinations et stations de la sous-section BIXI de **chaque arrondissement**. Environ 5 000 vérifications.
+
+## Coupes dans le vélo (budget 2027) — fenêtre de l'accueil
+
+Bannière rouge en haut de l'accueil et fenêtre plein écran (`#coupes`, `assets/coupes.js`, `assets/coupes.css`), ajoutées le 2 décembre 2026. Chiffres écrits à la main dans `index.html`, tirés des mêmes fichiers que pdi.gabfortin.com (`~/Developer/budget-2027/data/pdi-2026-2035.csv` et `pdi-2027-2036.csv`, en milliers de dollars) et que recap-velo (BIXI et tarifs : voir `recap-velo/DONNEES.md`).
+
+**Programme 45000 « Amélioration et développement du réseau cyclable »** (Service de l'urbanisme et de la mobilité) :
+
+| | 2026 | 2027 | 2028 | 2029 | 2030 | 5 années suivantes | 10 ans |
+|---|---|---|---|---|---|---|---|
+| PDI 2026-2035 | 18 000 | 18 000 | 18 000 | 20 000 | 20 000 | 206 000 (2031-2035) | 300 000 |
+| PDI 2027-2036 | | 12 000 | 3 000 | 0 | 0 | 0 (2032-2036 ; 2031 : 0) | 15 000 |
+
+- Affiché : 300 M$ → 15 M$ sur 10 ans (fenêtres 2026-2035 et 2027-2036), −285 M$, −95,0 % ; « 0 $ chaque année de 2029 à 2036 ».
+- Citations : nouvelle description (PDI 2027-2036), « Les sommes prévues dans ce programme visent exclusivement à finaliser les projets en travaux et à assurer la pleine réalisation des investissements autorisés. » ; phrases de l'ancienne description (PDI 2026-2035) absentes de la nouvelle : « Un investissement de 300 M$ est prévu… » et « Pour atteindre ces objectifs, la Ville mise sur le déploiement d'axes structurants interarrondissements… ». Vérifiées mot à mot contre les CSV.
+- **Limite** : d'autres fiches touchent le vélo et ne baissent pas toutes. 45009 « Maintien du réseau cyclable » passe de 76 M$ à 92,25 M$ (entretien, pas développement) ; 48046 « Véloroutes – REM » de 97,5 M$ à 59,1 M$ ; des pistes font aussi partie de réaménagements de rues (Jean-Talon, des Pins, Berri…). La fenêtre parle donc du **programme de développement du réseau cyclable**, pas de tout l'argent du vélo.
+
+**BIXI** (programme 28040, mandat 2026-2029, 2026 repris du PDI 2026-2035) : 22,0 M$ → 20,5 M$, −1,5 M$, −6,8 % ; 2028 : 5,5 M$ → 3,5 M$ ; 84,5 M$ sur 10 ans contre 74,0 M$. **Tarifs BIXI** (règlement 2026 contre projet 2027) : abonnement saisonnier 115 $ → 130 $, 30 jours 24 $ → 25 $, aller simple 1,60 $ → 1,65 $, minute électrique 0,36 $ → 0,37 $, remorque 5 $ → 6 $. Mêmes chiffres et calculs que recap-velo.
