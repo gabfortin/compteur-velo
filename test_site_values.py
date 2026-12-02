@@ -253,14 +253,20 @@ def is_winter(d):
     return int(d[5:7]) in (12, 1, 2, 3)
 
 
-def spec_winter(daily_map, today):
+def spec_winter(daily_map, today, season=None):
     """Statistiques de la saison d'hiver (déc.–mars) la plus récente terminée
-    (à défaut, la saison en cours)."""
+    (à défaut, la saison en cours).
+    season : saison imposée. La page choisit UNE saison pour tout le site, à
+    partir de tous les compteurs (hiverSeason() de app.js), et l'applique à
+    chaque compteur : l'explorateur par compteur doit donc recevoir la saison
+    de l'ensemble, pas en recalculer une par compteur (un capteur installé
+    après le dernier hiver terminé n'a que des jours de l'hiver en cours ;
+    la page affiche alors « Pas assez de données hivernales »)."""
     winter = {d: v for d, v in daily_map.items() if is_winter(d)}
     seasons = sorted({winter_season(d) for d in winter})
     current = winter_season(today) if is_winter(today) else None
     done = [s for s in seasons if s != current]
-    target = done[-1] if done else (seasons[-1] if seasons else None)
+    target = season if season is not None else (done[-1] if done else (seasons[-1] if seasons else None))
     days = {d: v for d, v in winter.items() if winter_season(d) == target}
     cats = {k: [] for k in ('doux', 'pluie', 'froid', 'neige')}
     dow = defaultdict(list)
@@ -624,7 +630,7 @@ def test_hiver_page(page, today):
         page.select_option('#hiverCounterSelect', inst)
         page.wait_for_timeout(60)
         dm = glob if inst == '__all__' else counter_daily(inst)
-        ws = spec_winter(dm, today)
+        ws = spec_winter(dm, today, season=w['season'])   # même saison que la page pour tous les compteurs
         tag = f"[hiver {inst}]"
         dow = chart_data(page, '__hiver_dow_passages__')
         check(f"{tag} Passages moyens par jour de semaine", dow and dow['data'] == ws['dow_avg'],
