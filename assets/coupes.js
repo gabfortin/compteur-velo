@@ -61,6 +61,7 @@
   });
   const flechePrec = fenetre.querySelector(".coupes-fleche.prec");
   const flecheSuiv = fenetre.querySelector(".coupes-fleche.suiv");
+  const suivant = fenetre.querySelector(".coupes-suivant");
 
   // Écran courant : le dernier dont le haut a passé le tiers de la zone qui
   // défile (tout en bas, c'est le dernier écran)
@@ -81,16 +82,59 @@
     const bas = defile.scrollTop + defile.clientHeight >= defile.scrollHeight - 4;
     flechePrec.hidden = courant === 0;
     flecheSuiv.hidden = bas;
+    suivant.hidden = bas;
   }
   flechePrec.addEventListener("click", () => allerA(ecranCourant() - 1));
   flecheSuiv.addEventListener("click", () => allerA(ecranCourant() + 1));
+  suivant.addEventListener("click", () => allerA(ecranCourant() + 1));
   defile.addEventListener("scroll", maj, { passive: true });
+
+  // Molette et pavé tactile : un geste = un écran. L'aimantation seule
+  // ramènerait un petit coup de molette à l'écran de départ. L'inertie du
+  // pavé tactile envoie une rafale d'événements : on attend qu'elle se calme
+  // (et que l'animation ait le temps de finir) avant d'accepter un autre geste.
+  // Un écran plus haut que la fenêtre défile normalement jusqu'à son bord.
+  let verrou = false, calme = null, debutVerrou = 0;
+  function deborde(i, sens) {
+    const e = ecrans[i], zone = defile.getBoundingClientRect(), r = e.getBoundingClientRect();
+    return sens > 0 ? r.bottom > zone.bottom + 2 : r.top < zone.top - 2;
+  }
+  function pas(sens) {
+    const courant = ecranCourant();
+    if (deborde(courant, sens)) return false;
+    allerA(courant + sens);
+    return true;
+  }
+  defile.addEventListener("wheel", (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;   // zoom, glissement horizontal
+    const sens = Math.sign(e.deltaY);
+    if (!sens) return;
+    if (!verrou && deborde(ecranCourant(), sens)) return;               // lecture d'un écran trop haut
+    e.preventDefault();
+    clearTimeout(calme);
+    calme = setTimeout(() => { if (Date.now() - debutVerrou > 500) verrou = false; else calme = setTimeout(() => { verrou = false; }, 500); }, 180);
+    if (verrou) return;
+    if (pas(sens)) { verrou = true; debutVerrou = Date.now(); }
+  }, { passive: false });
+
+  // Clavier : flèches, Page suivante/précédente, espace, Début/Fin
+  fenetre.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const surBouton = e.target.closest("a, button");
+    const sens = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key]
+      ?? (e.key === " " && !surBouton ? (e.shiftKey ? -1 : 1) : 0);
+    if (e.key === "Home") { e.preventDefault(); allerA(0); return; }
+    if (e.key === "End") { e.preventDefault(); allerA(ecrans.length - 1); return; }
+    if (!sens) return;
+    if (pas(sens)) e.preventDefault();
+  });
   addEventListener("resize", maj);
   bouton.addEventListener("click", () => requestAnimationFrame(maj));
 
   // Toucher pour avancer : tiers gauche = écran précédent, reste = écran
-  // suivant. Le défilement au doigt, à la molette et au clavier reste tel
-  // quel ; un glissement ou une sélection de texte n'avance pas.
+  // suivant. Le défilement au doigt, à la molette et au clavier passe aussi
+  // d'un écran à l'autre (aimantation obligatoire, coupes.css) ; un glissement
+  // ou une sélection de texte n'avance pas.
   let appui = null;
   const INTERACTIF = "a, button, input, select, textarea, summary, label, [role='button']";
   defile.addEventListener("pointerdown", (e) => {
@@ -105,13 +149,6 @@
     const courant = ecranCourant();
     allerA(e.clientX < innerWidth / 3 ? courant - 1 : courant + 1);
   });
-
-  // Indice sur écran tactile
-  if (matchMedia("(pointer: coarse)").matches) {
-    fenetre.querySelectorAll(".defiler").forEach((p) => {
-      p.firstChild.textContent = "Touchez l'écran ou faites défiler ";
-    });
-  }
 
   if (location.hash === "#coupes") { ouvrir(); requestAnimationFrame(maj); }
 })();
