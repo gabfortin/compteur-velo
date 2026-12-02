@@ -27,7 +27,9 @@ compteur-velo/
 ├── confidentialite.html     # Politique de confidentialité
 ├── version.txt              # Version x.y.z (hook de commit et robot) ; .version.json, .communs.json : réglages
 ├── assets/
-│   ├── style.css            # Styles de la page
+│   ├── style.css            # Styles de la page (base du style B)
+│   ├── sobriete.css         # Sobriété du style B (chargée après style.css)
+│   ├── banniere.css         # Style E : barre et bas noirs, bannière de couleur (chargée en dernier)
 │   ├── boot.js              # Charge data/site.json, construit les menus et les blocs, puis lance app.js
 │   ├── app.js               # Logique de la page (graphiques, carte, onglets)
 │   ├── apropos.js           # Bouton « i » et fenêtre « À propos » (composant commun)
@@ -231,7 +233,7 @@ Toutes les données utilisées par la page sont réunies dans le dictionnaire `s
     <nav #topbar>        ← Nom du site (apparaît au défilement, titre-barre.js), onglets Compteurs / Vue Globale /
                             Arrondissements / Vélo d'hiver / BIXI, puis pastille pétition, « Me supporter » (don.js), bouton « i »,
                             Instagram, profil (photo seule : « gabfortin.com » masqué visuellement), 8 px entre chacun
-    .site-header         ← Logo (#logo-accueil, SVG en ligne avec afficheur), titre, ligne de fraîcheur des données ([data-fraicheur], remplie par boot.js)
+    .site-header         ← Bannière (style E) : logo masqué (#logo-accueil), titre, ligne de fraîcheur des données ([data-fraicheur], remplie par boot.js), lien vers le récap BIXI 2026
     .container
       .period-buttons    ← Filtres de période (Jour spécifique / 7j / 30j / 90j / 180j / 365j)
       .select-wrapper.desktop-only
@@ -361,7 +363,7 @@ Selon `displayMode` :
 Lit les totaux journaliers de `allDailyData` pour le diagramme à barres. Même logique de filtrage et même respect de `displayMode` que `buildFilteredData`, mais produit une barre par jour au lieu d'un point par heure.
 
 #### Écran de chargement
-**Logo de la page d'accueil** (`#logo-accueil`, novembre 2026) : SVG en ligne qui reprend la scène de l'écran d'attente (vélo au trait sur la boucle de détection, piste), avec en haut un afficheur à cases comme celui de l'animation. `afficheurLogo()` de `assets/boot.js` y écrit le **total des passages d'hier, tous les compteurs** (`globalStats.yesterday.total`, le chiffre de la carte « Hier » de la Vue globale) : une case par chiffre, chiffres qui roulent jusqu'au total quand l'écran d'attente s'en va (affichage direct si `prefers-reduced-motion`), infobulle « 61 357 passages le 18 nov. 2026, tous les compteurs ». Vérifié par `test_logo()` de `test_site_values.py`. Les icônes fixes (`favicon.svg`, `favico.png`, `apple-touch-icon.png`) sont le même dessin, sans afficheur.
+**Logo de la page d'accueil** (`#logo-accueil`, novembre 2026 ; **masqué depuis le 2 décembre 2026** par le style E, `banniere.css`, mais toujours rempli et testé : le remettre se fait en retirant une règle) : SVG en ligne qui reprend la scène de l'écran d'attente (vélo au trait sur la boucle de détection, piste), avec en haut un afficheur à cases comme celui de l'animation. `afficheurLogo()` de `assets/boot.js` y écrit le **total des passages d'hier, tous les compteurs** (`globalStats.yesterday.total`, le chiffre de la carte « Hier » de la Vue globale) : une case par chiffre, chiffres qui roulent jusqu'au total quand l'écran d'attente s'en va (affichage direct si `prefers-reduced-motion`), infobulle « 61 357 passages le 18 nov. 2026, tous les compteurs ». Vérifié par `test_logo()` de `test_site_values.py`. Les icônes fixes (`favicon.svg`, `favico.png`, `apple-touch-icon.png`) sont le même dessin, sans afficheur.
 
 Un overlay `#loading-screen` (HTML/CSS pur, placé en tête du `<body>`) s'affiche pendant le téléchargement de `data/site.json` : animation d'attente « over the top » (base commune `assets/chargement.css`, copie de `outils/communs/` ; scène `assets/chargement-velo.css` : un vélo passe sur la boucle du compteur, « +1 », l'afficheur roule). Il est retiré à la fin de `assets/app.js`, après l'initialisation de la carte, avec un repli (erreur JS ou 20 s) pour ne jamais bloquer la page. Si les données ne peuvent pas être chargées, `boot.js` y affiche un message d'erreur.
 

@@ -118,14 +118,16 @@ modifier le style ou le code et publier sans relancer la génération.
 | `bixi_stats.py` | Agrégats BIXI par année (`bixi_cache.json`) et par arrondissement, mois par mois (`bixi_arr_cache.json`) |
 | `fetch_data.sh` | Téléchargement des trois CSV (robot et Docker) |
 | `index.html`, `confidentialite.html` | Pages statiques |
-| `assets/boot.js`, `assets/app.js`, `assets/style.css` | Démarrage, logique de la page, styles |
+| `assets/boot.js`, `assets/app.js` | Démarrage, logique de la page |
+| `assets/style.css`, `assets/sobriete.css`, `assets/banniere.css` | Styles : base du style B, sobriété, puis couche du style E (bannière) |
 | `assets/apropos.js`, `assets/titre-barre.js` | Composants communs (bouton « i », nom dans la barre) |
 | `assets/chargement.css`, `assets/chargement-velo.css` | Écran d'attente : base commune (copie de `outils/communs/`) et scène (vélo sur la boucle du compteur) |
 | `data/site.json` | Généré chaque jour : ne pas modifier à la main |
 | `hist_cache.json`, `bixi_cache.json`, `bixi_arr_cache.json`, `velo_meta_cache.json` | Caches commités (historique, BIXI, BIXI par arrondissement, rue et arrondissement) |
 | `test_*.py` | Tests et audit |
 
-Style B de **référence** de [DESIGN-PAGES.md](../DESIGN-PAGES.md). Structure
+Style E « Dashboard bannière » de **référence** de [DESIGN-PAGES.md](../DESIGN-PAGES.md)
+(base du style B + `assets/banniere.css`, depuis le 2 décembre 2026). Structure
 complète, étapes de `genMap.py`, fonctions de `app.js`, automatisation :
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
