@@ -211,6 +211,11 @@ html.style-banniere .appel-recap-bouton {
   white-space: nowrap;
 }
 
+/* Liens vers le récap cachés tant que recap.compteurvelo.com n'est pas public :
+   retirer l'attribut hidden dans index.html pour les afficher */
+html.style-banniere .lien-recap[hidden],
+html.style-banniere .appel-recap[hidden] { display: none; }
+
 /* ── Bas de page : bande noire pleine largeur ── */
 html.style-banniere .watermark {
   width: 100vw; margin: 40px calc(50% - 50vw) 0; padding: 32px 20px 40px;
