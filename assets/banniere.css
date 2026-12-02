@@ -123,6 +123,32 @@ html.style-banniere .stat-card:hover { background: #e6f4eb; border: 1px solid rg
   html.style-banniere:not([data-theme="light"]) .stat-card:hover { background: #1f3128; border-color: rgba(61,220,132,.18); }
 }
 
+/* Boutons et menus secondaires non choisis (Dans le temps, Par jour, Partager,
+   Combiner avec, Semaine complète / Lundi au vendredi…) : fond gris et bordure,
+   sinon ils disparaissent sur le fond clair du bloc (demande de Gabriel) */
+html.style-banniere .dir-btn:not(.active),
+html.style-banniere .hist-btn:not(.active),
+html.style-banniere .bixi-btn:not(.active),
+html.style-banniere .toggle-select,
+html.style-banniere .combine-select {
+  background: #e8edea; border: 1px solid rgba(15,40,28,.14); color: var(--text-2);
+}
+html.style-banniere .dir-btn:not(.active):hover,
+html.style-banniere .hist-btn:not(.active):hover,
+html.style-banniere .bixi-btn:not(.active):hover { background: #dce4df; color: var(--text); }
+@media (prefers-color-scheme: dark) {
+  html.style-banniere:not([data-theme="light"]) .dir-btn:not(.active),
+  html.style-banniere:not([data-theme="light"]) .hist-btn:not(.active),
+  html.style-banniere:not([data-theme="light"]) .bixi-btn:not(.active),
+  html.style-banniere:not([data-theme="light"]) .toggle-select,
+  html.style-banniere:not([data-theme="light"]) .combine-select {
+    background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14);
+  }
+  html.style-banniere:not([data-theme="light"]) .dir-btn:not(.active):hover,
+  html.style-banniere:not([data-theme="light"]) .hist-btn:not(.active):hover,
+  html.style-banniere:not([data-theme="light"]) .bixi-btn:not(.active):hover { background: rgba(255,255,255,.12); }
+}
+
 /* ── Accueil : pastille de mise à jour et bouton du récap sur la même ligne (ordinateur) ── */
 html.style-banniere .lien-recap {
   display: flex; align-items: center; gap: 8px;
