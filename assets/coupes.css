@@ -69,6 +69,29 @@
 .coupes-fermer:hover { background: rgba(255,255,255,.12); }
 .coupes-fermer:focus-visible { outline: 3px solid var(--rouge); outline-offset: 3px; }
 
+/* Barre en segments, un par écran (comme des stories), comme recap-velo :
+   segments créés par coupes.js. Centrée en haut sur ordinateur, sur toute la
+   largeur sur téléphone. */
+.coupes-progression {
+  position: absolute; top: 30px; left: 50%; z-index: 3; transform: translateX(-50%);
+  display: flex; gap: 3px; width: min(260px, calc(100% - 140px)); height: 4px;
+  color: var(--texte); pointer-events: none;
+}
+.coupes-progression i {
+  flex: 1 1 0; border-radius: 4px; overflow: hidden;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+.coupes-progression i::after {
+  content: ""; display: block; height: 100%; width: 100%;
+  background: currentColor; border-radius: 4px;
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .35s ease;
+}
+.coupes-progression i.rempli::after { transform: scaleX(1); }
+@media (max-width: 600px) {
+  .coupes-progression { top: 8px; left: 12px; right: 12px; width: auto; height: 3px; gap: 2px; transform: none; }
+}
+
 /* Flèches ‹ › sur ordinateur, comme recap-velo : souris seulement, fenêtre assez
    large pour ne pas toucher le texte ; même trait de 1,5 px que le bouton × */
 .coupes-fleche { display: none; }
@@ -248,6 +271,7 @@ body.coupes-ouvert { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .alerte-point, .coupes::before, .coupes .defiler span { animation: none; }
+  .coupes-progression i::after { transition: none; }
   .alerte-coupes:hover { transform: none; }
   .coupes.secoue .coupes-defile { animation: none; }
   .coupes .glitch::before, .coupes .glitch::after { display: none; }

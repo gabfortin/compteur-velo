@@ -1,6 +1,7 @@
 /* Coupes dans le vélo (budget 2027) : ouvre la fenêtre plein écran depuis la
    bannière de l'accueil (ou l'adresse #coupes), la ferme (×, bouton de fin,
-   Échap), garde le focus dedans et fait apparaître les écrans au défilement. */
+   Échap), garde le focus dedans, fait apparaître les écrans au défilement et
+   reprend la navigation de recap-velo (segments, toucher, flèches). */
 (function () {
   const fenetre = document.getElementById("coupes");
   const bouton = document.getElementById("alerte-coupes");
@@ -49,33 +50,68 @@
     else if (!e.shiftKey && document.activeElement === dernier) { e.preventDefault(); premier.focus(); }
   });
 
-  // Flèches ‹ › sur ordinateur (cachées sur écran tactile, en CSS), comme recap-velo
+  /* Mécanisme calqué sur recap-velo : barre en segments (un par écran),
+     toucher pour avancer, flèches ‹ › sur ordinateur, indice tactile. */
   const ecrans = [...fenetre.querySelectorAll(".coupes-ecran")];
+  const progression = fenetre.querySelector(".coupes-progression");
+  const segments = ecrans.map(() => {
+    const seg = document.createElement("i");
+    progression.appendChild(seg);
+    return seg;
+  });
   const flechePrec = fenetre.querySelector(".coupes-fleche.prec");
   const flecheSuiv = fenetre.querySelector(".coupes-fleche.suiv");
+
+  // Écran courant : le dernier dont le haut a passé le tiers de la zone qui
+  // défile (tout en bas, c'est le dernier écran)
   function ecranCourant() {
-    // L'écran dont le haut est le plus proche du haut de la zone qui défile
-    let meilleur = 0, ecart = Infinity;
-    ecrans.forEach((e, i) => {
-      const d = Math.abs(e.offsetTop - defile.scrollTop);
-      if (d < ecart) { ecart = d; meilleur = i; }
-    });
-    return meilleur;
+    if (defile.scrollTop + defile.clientHeight >= defile.scrollHeight - 4) return ecrans.length - 1;
+    const haut = defile.getBoundingClientRect().top, seuil = defile.clientHeight * 0.35;
+    let courant = 0;
+    ecrans.forEach((e, i) => { if (e.getBoundingClientRect().top - haut <= seuil) courant = i; });
+    return courant;
   }
   function allerA(i) {
     if (i < 0 || i >= ecrans.length) return;
     defile.scrollTo({ top: ecrans[i].offsetTop, behavior: mouvementReduit ? "auto" : "smooth" });
   }
-  function majFleches() {
+  function maj() {
+    const courant = ecranCourant();
+    segments.forEach((seg, i) => seg.classList.toggle("rempli", i <= courant));
     const bas = defile.scrollTop + defile.clientHeight >= defile.scrollHeight - 4;
-    flechePrec.hidden = ecranCourant() === 0;
+    flechePrec.hidden = courant === 0;
     flecheSuiv.hidden = bas;
   }
   flechePrec.addEventListener("click", () => allerA(ecranCourant() - 1));
   flecheSuiv.addEventListener("click", () => allerA(ecranCourant() + 1));
-  defile.addEventListener("scroll", majFleches, { passive: true });
-  addEventListener("resize", majFleches);
-  bouton.addEventListener("click", () => requestAnimationFrame(majFleches));
+  defile.addEventListener("scroll", maj, { passive: true });
+  addEventListener("resize", maj);
+  bouton.addEventListener("click", () => requestAnimationFrame(maj));
 
-  if (location.hash === "#coupes") { ouvrir(); requestAnimationFrame(majFleches); }
+  // Toucher pour avancer : tiers gauche = écran précédent, reste = écran
+  // suivant. Le défilement au doigt, à la molette et au clavier reste tel
+  // quel ; un glissement ou une sélection de texte n'avance pas.
+  let appui = null;
+  const INTERACTIF = "a, button, input, select, textarea, summary, label, [role='button']";
+  defile.addEventListener("pointerdown", (e) => {
+    appui = e.isPrimary ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
+  });
+  defile.addEventListener("click", (e) => {
+    const a = appui; appui = null;
+    if (!a || e.button !== 0 || e.target.closest(INTERACTIF)) return;
+    if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 10 || Date.now() - a.t > 600) return;
+    const sel = getSelection && getSelection();
+    if (sel && !sel.isCollapsed) return;
+    const courant = ecranCourant();
+    allerA(e.clientX < innerWidth / 3 ? courant - 1 : courant + 1);
+  });
+
+  // Indice sur écran tactile
+  if (matchMedia("(pointer: coarse)").matches) {
+    fenetre.querySelectorAll(".defiler").forEach((p) => {
+      p.firstChild.textContent = "Touchez l'écran ou faites défiler ";
+    });
+  }
+
+  if (location.hash === "#coupes") { ouvrir(); requestAnimationFrame(maj); }
 })();
