@@ -122,7 +122,7 @@
 .coupes-ecran {
   min-height: 100%; scroll-snap-align: start; scroll-snap-stop: always;
   display: flex; align-items: center; justify-content: center;
-  padding: 72px 24px 96px;
+  padding: 72px 24px 56px;
 }
 .coupes-contenu { width: min(760px, 100%); text-shadow: 0 2px 18px #000; }
 
@@ -153,25 +153,9 @@
   display: inline-block; padding: 2px 10px; border-radius: 999px; vertical-align: middle;
   background: var(--rouge); color: #000; font-size: .6em; letter-spacing: 0;
 }
-/* Bouton « Suivant » en bas, sur tous les écrans sauf le dernier : invite à
-   passer d'un écran à l'autre (coupes.js le cache au dernier écran) */
-.coupes-suivant {
-  position: absolute; bottom: 22px; left: 50%; z-index: 3; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px;
-  padding: 10px 18px 10px 20px; border-radius: 999px; cursor: pointer;
-  border: 1.5px solid rgba(244,241,234,.5); background: rgba(0,0,0,.6); color: var(--texte);
-  font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 15px; line-height: 1;
-  transition: background-color .2s ease, border-color .2s ease;
-}
-.coupes-suivant[hidden] { display: none; }
-.coupes-suivant:hover { background: rgba(255,255,255,.12); border-color: var(--texte); }
-.coupes-suivant:focus-visible { outline: 3px solid var(--rouge); outline-offset: 3px; }
-.coupes-suivant svg {
-  width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2;
-  stroke-linecap: round; stroke-linejoin: round;
-  animation: coupes-rebond 1.6s ease-in-out infinite;
-}
-@keyframes coupes-rebond { 50% { transform: translateY(4px); } }
+.coupes .defiler { margin-top: 30px; font-size: 15px; color: rgba(244,241,234,.7); }
+.coupes .defiler span { display: inline-block; animation: coupes-rebond 1.6s ease-in-out infinite; }
+@keyframes coupes-rebond { 50% { transform: translateY(8px); } }
 
 /* Nom qui « glitche » (comme recap-velo) */
 .coupes .glitch { position: relative; display: inline-block; color: var(--rouge); }
@@ -289,7 +273,7 @@
 body.coupes-ouvert { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
-  .alerte-point, .coupes::before, .coupes-suivant svg { animation: none; }
+  .alerte-point, .coupes::before, .coupes .defiler span { animation: none; }
   .coupes-progression i::after { transition: none; }
   .alerte-coupes:hover { transform: none; }
   .coupes.secoue .coupes-defile { animation: none; }

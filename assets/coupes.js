@@ -61,7 +61,6 @@
   });
   const flechePrec = fenetre.querySelector(".coupes-fleche.prec");
   const flecheSuiv = fenetre.querySelector(".coupes-fleche.suiv");
-  const suivant = fenetre.querySelector(".coupes-suivant");
 
   // Écran courant : le dernier dont le haut a passé le tiers de la zone qui
   // défile (tout en bas, c'est le dernier écran)
@@ -82,11 +81,9 @@
     const bas = defile.scrollTop + defile.clientHeight >= defile.scrollHeight - 4;
     flechePrec.hidden = courant === 0;
     flecheSuiv.hidden = bas;
-    suivant.hidden = bas;
   }
   flechePrec.addEventListener("click", () => allerA(ecranCourant() - 1));
   flecheSuiv.addEventListener("click", () => allerA(ecranCourant() + 1));
-  suivant.addEventListener("click", () => allerA(ecranCourant() + 1));
   defile.addEventListener("scroll", maj, { passive: true });
 
   // Molette et pavé tactile : un geste = un écran. L'aimantation seule
@@ -149,6 +146,13 @@
     const courant = ecranCourant();
     allerA(e.clientX < innerWidth / 3 ? courant - 1 : courant + 1);
   });
+
+  // Indice sur écran tactile
+  if (matchMedia("(pointer: coarse)").matches) {
+    fenetre.querySelectorAll(".defiler").forEach((p) => {
+      p.firstChild.textContent = "Touchez l'écran ou faites défiler ";
+    });
+  }
 
   if (location.hash === "#coupes") { ouvrir(); requestAnimationFrame(maj); }
 })();
