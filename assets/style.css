@@ -490,6 +490,22 @@ p strong { color: var(--accent-strong); }
     color: #991b1b;
 }
 #cityGapWarning a { color: inherit; text-decoration: underline; }
+/* Note neutre : compteur qui a pris la relève d'un autre au même emplacement */
+#predecessorNote {
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: var(--r-md);
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    background: rgba(41,171,226,0.10);
+    border: 1px solid rgba(41,171,226,0.35);
+    color: #0b4f6c;
+}
+#predecessorNote .warn-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+#predecessorNote .pred-hist { display: block; margin-top: 4px; }
 /* Badge rouge : compteur signalé comme brisé par le fabricant */
 #brokenCounterWarning {
     display: none;
@@ -1360,6 +1376,7 @@ body .gf-don-btn { font-family: inherit; }
     
     :where(:root:not([data-theme="light"])) #dataWarning, :where(:root:not([data-theme="light"])) #anomalyWarning, :where(:root:not([data-theme="light"])) #vfQualityWarning.vf-warn-lag, :where(:root:not([data-theme="light"])) #cityGapWarning, :where(:root:not([data-theme="light"])) .hiver-warn-row.lag { background: rgba(245,158,11,0.12); color: #fcd34d; }
     :where(:root:not([data-theme="light"])) #vfQualityWarning.vf-warn-stopped, :where(:root:not([data-theme="light"])) .hiver-warn-row.stopped { background: rgba(239,68,68,0.12); color: #fca5a5; }
+    :where(:root:not([data-theme="light"])) #predecessorNote { background: rgba(41,171,226,0.12); border-color: rgba(41,171,226,0.4); color: #a5dcf5; }
     :where(:root:not([data-theme="light"])) #brokenCounterWarning { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.6); color: #fecaca; }
     :where(:root:not([data-theme="light"])) .hiver-warn-row.info { background: rgba(59,130,246,0.14); color: #93c5fd; }
     :where(:root:not([data-theme="light"])) .anomaly-info-btn { color: #fcd34d; }
@@ -1463,6 +1480,7 @@ body .gf-don-btn { font-family: inherit; }
     
     :where(:root[data-theme="dark"]) #dataWarning, :where(:root[data-theme="dark"]) #anomalyWarning, :where(:root[data-theme="dark"]) #vfQualityWarning.vf-warn-lag, :where(:root[data-theme="dark"]) #cityGapWarning, :where(:root[data-theme="dark"]) .hiver-warn-row.lag { background: rgba(245,158,11,0.12); color: #fcd34d; }
     :where(:root[data-theme="dark"]) #vfQualityWarning.vf-warn-stopped, :where(:root[data-theme="dark"]) .hiver-warn-row.stopped { background: rgba(239,68,68,0.12); color: #fca5a5; }
+    :where(:root[data-theme="dark"]) #predecessorNote { background: rgba(41,171,226,0.12); border-color: rgba(41,171,226,0.4); color: #a5dcf5; }
     :where(:root[data-theme="dark"]) #brokenCounterWarning { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.6); color: #fecaca; }
     :where(:root[data-theme="dark"]) .hiver-warn-row.info { background: rgba(59,130,246,0.14); color: #93c5fd; }
     :where(:root[data-theme="dark"]) .anomaly-info-btn { color: #fcd34d; }

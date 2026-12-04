@@ -76,7 +76,10 @@ def main():
     with open(SITE_DATA_FILE, encoding='utf-8') as f:
         site = json.load(f)
     expected_labels = {inst: decode_hour_runs(c['hours']) for inst, c in site['allChartData'].items()}
-    n_options = sum(len(v) for v in site['countersByArrondissement'].values())
+    # Les compteurs remplacés par un autre au même emplacement ne sont pas proposés
+    successors = site.get('counterSuccessors', {})
+    n_options = sum(1 for v in site['countersByArrondissement'].values() for c in v
+                    if c['value'] not in successors)
     first_counter = next(iter(site['allChartData']))
 
     server, base = start_server()
@@ -143,7 +146,7 @@ def main():
         arr = next(iter(site['countersByArrondissement']))
         page.select_option('#arrondissementSelect', arr)
         page.wait_for_timeout(300)
-        counter = site['countersByArrondissement'][arr][0]['value']
+        counter = next(c['value'] for c in site['countersByArrondissement'][arr] if c['value'] not in successors)
         page.select_option('#counterSelectMobile', counter)
         page.wait_for_timeout(1000)
         check("Mobile : arrondissement puis compteur → graphique affiché",

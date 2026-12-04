@@ -26,7 +26,9 @@
         arrNames.forEach(name => {
             const group = document.createElement('optgroup');
             group.label = name;
-            byArr[name].forEach(c => group.appendChild(new Option(c.label, c.value)));
+            // Sans les compteurs remplacés par un autre au même emplacement (genMap.py)
+            byArr[name].filter(c => !(data.counterSuccessors || {})[c.value])
+                .forEach(c => group.appendChild(new Option(c.label, c.value)));
             desktop.appendChild(group);
         });
 

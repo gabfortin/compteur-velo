@@ -313,7 +313,9 @@ def spec_winter(daily_map, today, season=None):
 def test_counters_page(page):
     print("\n=== Page Compteurs : statistiques de chaque compteur ===")
     before = mark()
-    for inst in sorted(DAILY):
+    # Les compteurs remplacés par un autre au même emplacement n'ont plus de fiche :
+    # absents des listes et de la carte, leur lien ouvre la fiche du nouveau (DONNEES.md)
+    for inst in sorted(i for i in DAILY if i not in SITE.get('counterSuccessors', {})):
         page.evaluate("id => { document.getElementById('counterSelectDesktop').value = id; selectCounter(id); }", inst)
         for days in (7, 30, 90, 180, 365):
             page.evaluate("d => filterDataByPeriod(d)", days)

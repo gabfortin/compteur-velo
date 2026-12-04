@@ -49,6 +49,15 @@ const counterLocations = SITE_DATA.counterLocations;
 const gappyCounters = new Set(SITE_DATA.gappyCounters);
 const anomalyDays = SITE_DATA.anomalyDays;
 const vfDataQuality = SITE_DATA.vfDataQuality;
+// Compteurs remplacés par un nouvel identifiant au même emplacement ({ancien: nouveau},
+// calculé par genMap.py). L'ancien reste dans les données (statistiques par
+// arrondissement, liens partagés) mais n'apparaît plus sur la carte ni dans les
+// listes de choix : son marqueur rouge cachait le nouveau compteur, actif.
+const counterSuccessors = SITE_DATA.counterSuccessors || {};
+const counterPredecessors = {};
+Object.entries(counterSuccessors).forEach(([o, n]) => { (counterPredecessors[n] = counterPredecessors[n] || []).push(o); });
+// Compteurs proposés dans les listes de choix d'un arrondissement
+const pickerCounters = arr => (countersByArrondissement[arr] || []).filter(c => !counterSuccessors[c.value]);
 // Coupure de financement municipal (printemps 2026) : la Ville a cessé de financer
 // le traitement des données Éco-Compteur, et certains compteurs n'ont transmis aucune
 // donnée valide pendant plusieurs semaines (reprise début mai 2026). Plages vérifiées
@@ -763,6 +772,38 @@ function updateVfQualityWarning(instance) {
     el.style.display = 'flex';
 }
 
+// Fiche d'un compteur qui a pris la relève d'un autre au même emplacement : on le
+// signale, avec les totaux annuels de l'ancien (séries gardées séparées, non additionnées).
+function updatePredecessorNote(instance) {
+    const el = document.getElementById('predecessorNote');
+    const olds = instance && counterPredecessors[instance];
+    if (!el) return;
+    if (!olds) { el.style.display = 'none'; return; }
+    const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-CA', {day: 'numeric', month: 'long', year: 'numeric'});
+    const nf = n => n.toLocaleString('fr-CA');
+    const moisLong = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+    const parts = olds.map(o => {
+        const loc = counterLocations[o] || {};
+        const nom = (loc.label || o).replace(/\s*\([^)]*\)\s*$/, '');
+        const q = vfDataQuality[o] || {};
+        const last = q.last_complete || q.last_any;
+        const hd = counterHistoricalData[o] || {};
+        const annees = Object.keys(hd).sort().map(y => {
+            const mois = Object.keys(hd[y]).map(Number).sort((a, b) => a - b);
+            const tot = Object.values(hd[y]).reduce((a, b) => a + b, 0);
+            const partiel = mois.length && (mois[0] !== 1 || mois[mois.length - 1] !== 12)
+                ? ` (${moisLong[mois[0] - 1]} à ${moisLong[mois[mois.length - 1] - 1]})` : '';
+            return `${y}${partiel} : <strong>${nf(tot)}</strong> passages`;
+        });
+        return `Ce compteur a pris la relève de l'<strong>${nom}</strong> (${o}), au même emplacement` +
+            (last ? `, dont les données s'arrêtent le <strong>${fmt(last)}</strong>` : '') + '. ' +
+            "Les deux séries sont publiées séparément par la Ville de Montréal et ne sont pas additionnées ici." +
+            (annees.length ? `<span class="pred-hist">Ancien compteur : ${annees.join(' · ')}.</span>` : '');
+    });
+    document.getElementById('predecessorNoteText').innerHTML = `<strong>Nouveau numéro de compteur</strong> — ` + parts.join(' ');
+    el.style.display = 'flex';
+}
+
 function updateCityGapWarning(instance) {
     const el = document.getElementById('cityGapWarning');
     const range = instance && CITY_FUNDING_GAP[instance];
@@ -809,6 +850,7 @@ function selectCounter(instance) {
         updateBixiToggle(instance);
         updateAnomalyWarning(instance);
         updateVfQualityWarning(instance);
+        updatePredecessorNote(instance);
         updateCityGapWarning(instance);
         updateBrokenCounterWarning(instance);
     } else {
@@ -816,6 +858,7 @@ function selectCounter(instance) {
         document.getElementById('dataWarning').style.display = 'none';
         document.getElementById('anomalyWarning').style.display = 'none';
         document.getElementById('vfQualityWarning').style.display = 'none';
+        document.getElementById('predecessorNote').style.display = 'none';
         document.getElementById('cityGapWarning').style.display = 'none';
         document.getElementById('brokenCounterWarning').style.display = 'none';
         updateStats(null);
@@ -882,14 +925,14 @@ document.getElementById('arrondissementSelect').addEventListener('change', funct
     const mobileSelect = document.getElementById('counterSelectMobile');
     mobileSelect.innerHTML = '';
     if (arr && countersByArrondissement[arr]) {
-        countersByArrondissement[arr].forEach(c => {
+        pickerCounters(arr).forEach(c => {
             const opt = document.createElement('option');
             opt.value = c.value;
             opt.textContent = c.label;
             mobileSelect.appendChild(opt);
         });
         wrapper.style.visibility = 'visible';
-        const first = countersByArrondissement[arr][0].value;
+        const first = pickerCounters(arr)[0].value;
         mobileSelect.value = first;
         selectCounter(first);
     } else {
@@ -1002,7 +1045,7 @@ const EXCLUDED_COMBINE_PAIRS = new Set([
         const arrOk = id => {
             const arr = counterLocations[id] && counterLocations[id].arrondissement;
             return !!arr && Array.isArray(countersByArrondissement[arr])
-                && countersByArrondissement[arr].some(c => c.value === id);
+                && pickerCounters(arr).some(c => c.value === id);
         };
         // Compteur affiché par défaut au chargement : choisi au hasard parmi la
         // moitié des compteurs admissibles (actifs, sans problème récent) qui ont
@@ -1035,7 +1078,7 @@ const EXCLUDED_COMBINE_PAIRS = new Set([
     arrSelect.value = defaultArr;
     const mobileSelect = document.getElementById('counterSelectMobile');
     if (countersByArrondissement[defaultArr]) {
-        countersByArrondissement[defaultArr].forEach(c => {
+        pickerCounters(defaultArr).forEach(c => {
             const opt = document.createElement('option');
             opt.value = c.value;
             opt.textContent = c.label;
@@ -1184,6 +1227,7 @@ setTimeout(() => {
         document.getElementById('cyclosm-btn').classList.toggle('active', cyclOsmActive);
     });
     Object.entries(counterLocations).forEach(([instance, loc]) => {
+        if (counterSuccessors[instance]) return;  // caché sous le marqueur du nouveau compteur
         const gappy = gappyCounters.has(instance);
         const grp = vfGroup(instance);
         const typeIcon = loc.type === 'boucle' ? '⬡ ' : '📍 ';
@@ -1213,7 +1257,7 @@ function setCounterFromMap(instance) {
     const mobileSelect = document.getElementById('counterSelectMobile');
     mobileSelect.innerHTML = '<option value="">Sélectionnez un compteur</option>';
     if (countersByArrondissement[arr]) {
-        countersByArrondissement[arr].forEach(c => {
+        pickerCounters(arr).forEach(c => {
             const opt = document.createElement('option');
             opt.value = c.value; opt.textContent = c.label;
             mobileSelect.appendChild(opt);
@@ -1545,7 +1589,7 @@ function populateHiverCounterSelect() {
     Object.keys(countersByArrondissement).sort().forEach(arr => {
         const og = document.createElement('optgroup');
         og.label = arr;
-        countersByArrondissement[arr].forEach(c => {
+        pickerCounters(arr).forEach(c => {
             if (!allDailyData[c.value]) return;
             const opt = document.createElement('option');
             opt.value = c.value;
@@ -2081,7 +2125,7 @@ function arrRenderMap(s) {
     arrLayer = L.featureGroup().addTo(arrMap);
     s.ids.forEach(id => {
         const loc = counterLocations[id];
-        if (!loc) return;
+        if (!loc || counterSuccessors[id]) return;
         L.circleMarker([loc.lat, loc.lng], markerStyle(false, gappyCounters.has(id), loc.type, vfGroup(id)))
             .bindTooltip(COMPTEUR_BRISE.has(id) ? "🚨 " + loc.label + " (compteur brisé)" : loc.label, { direction: "top", offset: [0, -6] })
             .on("click", () => goToCounter(id))
@@ -3012,7 +3056,8 @@ function showViewFromHash() {
     if (overlay && !overlay.hidden) { overlay.hidden = true; document.body.style.overflow = ''; }
     if (raw && !VIEW_NAMES.has(raw) && counterLocations[raw]) {
         showView('main');
-        setTimeout(() => setCounterFromMap(raw), 0);
+        const target = counterSuccessors[raw] || raw;  // ancien identifiant : fiche du nouveau
+        setTimeout(() => setCounterFromMap(target), 0);
         return;
     }
     showView(VIEW_NAMES.has(raw) ? raw : 'main');

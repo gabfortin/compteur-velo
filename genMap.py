@@ -856,6 +856,43 @@ for instance, directions in data.items():
     site_data['allDailyData'][instance] = {'labels': all_days, 'data': daily_series}
     site_data['hourProfile'][instance] = {str(p): v for p, v in profile.items()}
 
+# Compteurs remplacés : la Ville change parfois l'identifiant d'un compteur sans
+# le déplacer (ex. Rue Verdun : ZLT24020668/669 jusqu'au 31 décembre 2025, puis
+# 300041662/663 dès le 1er janvier 2026). L'ancien identifiant paraît alors
+# inactif et son marqueur cache le nouveau sur la carte. Un compteur est
+# considéré comme remplacé s'il est inactif (groupe C) et qu'un compteur actif
+# aux mêmes coordonnées commence après sa dernière donnée. Les séries restent
+# séparées et l'ancien reste dans les statistiques par arrondissement : il est
+# seulement retiré de la carte et des listes de choix, et la fiche du nouveau le
+# mentionne (assets/app.js, assets/boot.js).
+_all_quality = {**det_quality, **vf_quality}
+def _coords(inst):
+    row = first_row_for(inst)
+    return (round(float(row['latitude']), 6), round(float(row['longitude']), 6)) if row else None
+def _day_range(inst):
+    labels = site_data['allDailyData'].get(inst, {}).get('labels') or []
+    return (labels[0], labels[-1]) if labels else (None, None)
+counter_successors = {}
+_by_coords = defaultdict(list)
+for _inst in data:
+    _c = _coords(_inst)
+    if _c:
+        _by_coords[_c].append(_inst)
+for _insts in _by_coords.values():
+    for _old in _insts:
+        if (_all_quality.get(_old) or {}).get('group') != 'C':
+            continue
+        _old_last = _day_range(_old)[1]
+        _cands = [n for n in _insts if n != _old
+                  and (_all_quality.get(n) or {}).get('group', 'A') != 'C'
+                  and _old_last and _day_range(n)[0] and _day_range(n)[0] > _old_last]
+        if len(_cands) == 1:
+            counter_successors[_old] = _cands[0]
+site_data['counterSuccessors'] = counter_successors
+if counter_successors:
+    print("Compteurs remplacés (même emplacement) : "
+          + ', '.join(f"{o} → {n}" for o, n in sorted(counter_successors.items())))
+
 site_data['countersByArrondissement'] = {}
 for arrondissement in sorted(by_arrondissement.keys()):
     counters = sorted(by_arrondissement[arrondissement],

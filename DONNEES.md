@@ -179,6 +179,30 @@ retirer un compteur, modifier cette liste ; tout le reste suit :
 
 Le compteur reste compté dans les totaux de la vue globale et des arrondissements.
 
+## Qualité des données — compteurs qui changent de numéro
+
+La Ville change parfois l'identifiant d'un compteur sans le déplacer. Exemple :
+rue de Verdun, `ZLT24020668` (côté Nord) et `ZLT24020669` (côté Sud) ont des
+données jusqu'au 31 décembre 2025, puis `300041662` et `300041663`, aux mêmes
+coordonnées, à partir du 1er janvier 2026. L'ancien numéro paraissait inactif
+et son marqueur rouge cachait le nouveau sur la carte (signalé en décembre 2026).
+
+`genMap.py` écrit dans `data/site.json` la clé `counterSuccessors`
+(`{ancien: nouveau}`) : un compteur est remplacé s'il est inactif (groupe C)
+et qu'**un seul** compteur non inactif aux mêmes coordonnées (6 décimales)
+commence après sa dernière donnée. Rien n'est inscrit à la main.
+
+| Endroit | Traitement de l'ancien numéro |
+|---|---|
+| Carte principale et carte d'un arrondissement | Pas de marqueur |
+| Listes de choix (ordinateur, mobile, Vélo d'hiver) | Absent |
+| Lien partagé `#ancien-id` | Ouvre la fiche du nouveau compteur |
+| Fiche du nouveau compteur | Note bleue « Nouveau numéro de compteur » : ancien numéro, date de sa dernière donnée, totaux annuels de l'ancien (`counterHistoricalData`) |
+| Statistiques (vue globale, arrondissements) | Inchangées : l'ancien reste compté pour ses dates |
+
+Les deux séries ne sont jamais additionnées ni fusionnées : elles restent
+telles que la Ville les publie.
+
 ## Qualité des données — détection d'anomalies
 
 En plus des lacunes, `genMap.py` détecte les jours dont le volume de passages est anormalement bas par rapport à l'historique du même jour de semaine. Ces jours correspondent probablement à un dysfonctionnement du capteur.
