@@ -1,10 +1,4 @@
 #!/bin/bash
-# Télécharge cyclistes.csv, bixi.csv et compteurs.csv dans le répertoire courant.
-# Ne fait aucune opération git — utilisé à la fois par update.sh (Docker) et
-# par le workflow GitHub Actions (.github/workflows/update.yml).
-#
-# Écrit le résultat dans .fetch_status.env (CSV_CHANGED / BIXI_CHANGED / COMPTEURS_CHANGED)
-# pour que l'appelant décide s'il doit régénérer le HTML.
 set -euo pipefail
 
 LOG="[$(date '+%Y-%m-%d %H:%M:%S')]"
@@ -13,9 +7,6 @@ CSV_CHANGED=false
 BIXI_CHANGED=false
 COMPTEURS_CHANGED=false
 
-# ── Récupérer les URLs via l'API CKAN (dataset cyclistes) ────────────────────
-# Les deux fichiers (SUM + Éco-Compteur) sont dans le même dataset depuis 2026.
-# L'API retourne du JSON structuré — plus fiable que le scraping HTML.
 echo "$LOG Interrogation de l'API CKAN pour le dataset cyclistes..."
 CKAN_URLS=$(python3 - <<'EOF'
 import urllib.request, json, re, sys
@@ -23,7 +14,6 @@ from datetime import datetime
 
 year = datetime.now().year
 try:
-    # UUID du dataset (slug actuel : "cyclistes").
     req = urllib.request.Request(
         "https://donnees.montreal.ca/api/3/action/package_show?id=142ff2e9-7d0a-47d6-b4f6-dfeb97041daf",
         headers={"User-Agent": "Mozilla/5.0"}
@@ -33,9 +23,6 @@ try:
         raise Exception("Réponse API invalide")
     resources = data['result']['resources']
 
-    # Depuis oct. 2026, les détecteurs SUM sont publiés par année
-    # (« Velos - Comptage AAAA - Ville » → cyclistes_AAAA.csv). L'ancien
-    # cyclistes.csv n'est plus mis à jour ; on ne l'utilise qu'en repli.
     def find(pattern):
         for r in resources:
             url = r.get('url', '')
@@ -48,8 +35,6 @@ try:
         sys.stderr.write("cyclistes_%d.csv introuvable — repli sur cyclistes.csv.\n" % year)
         csv_url = find(r'/cyclistes\.csv$')
     compteurs_url = find(r'comptage_velo_%d.*\.csv$' % year)
-    # La fenêtre de 12 mois de genMap.py déborde toujours sur l'année
-    # précédente : on récupère aussi ces fichiers.
     csv_prev_url       = find(r'/cyclistes_%d\.csv$' % (year - 1))
     compteurs_prev_url = find(r'comptage_velo_%d.*\.csv$' % (year - 1))
 
@@ -73,8 +58,6 @@ COMPTEURS_URL=$(echo "$CKAN_URLS" | sed -n '2p')
 CSV_PREV_URL=$(echo "$CKAN_URLS"  | sed -n '3p')
 COMPTEURS_PREV_URL=$(echo "$CKAN_URLS" | sed -n '4p')
 
-# Télécharge $2 (année courante) dans $1, précédé de $3 (année précédente,
-# optionnel, en-tête retiré du second fichier) — même schéma de colonnes.
 fetch_merged() {
     local out="$1" cur_url="$2" prev_url="$3"
     local ua="User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -91,8 +74,6 @@ fetch_merged() {
     fi
 }
 
-# ── Télécharger le CSV Détecteurs SUM (cyclistes.csv) ─────────────────────────
-# Années courante + précédente fusionnées dans cyclistes.csv.
 if [ -n "$CSV_URL" ]; then
     echo "$LOG URL cyclistes (année courante) : $CSV_URL"
     OLD_HASH=""
@@ -110,7 +91,6 @@ else
     echo "$LOG URL cyclistes.csv introuvable — données existantes conservées."
 fi
 
-# ── Télécharger le CSV BIXI (si une nouvelle version est disponible) ───────────
 echo "$LOG Recherche de la dernière version des données BIXI..."
 BIXI_URL=$(python3 - <<EOF
 import urllib.request, re, sys
@@ -183,8 +163,6 @@ else
     echo "$LOG URL BIXI introuvable — données existantes conservées."
 fi
 
-# ── Télécharger le CSV Éco-Compteurs (compteurs.csv) ─────────────────────────
-# $COMPTEURS_URL est déjà résolu par l'appel API CKAN ci-dessus.
 echo "$LOG Traitement URL compteurs vélo (${YEAR:-$(date +%Y)})..."
 
 if [ -n "$COMPTEURS_URL" ]; then
@@ -204,7 +182,6 @@ else
     echo "$LOG URL compteurs introuvable — données existantes conservées."
 fi
 
-# ── Exposer le résultat à l'appelant ──────────────────────────────────────────
 cat > .fetch_status.env <<EOF
 CSV_CHANGED=$CSV_CHANGED
 BIXI_CHANGED=$BIXI_CHANGED

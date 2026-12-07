@@ -1,7 +1,5 @@
 name: Tests de la page
 
-# Vérifie la page statique (index.html, assets/) avec les données publiées
-# (data/site.json) à chaque modification du code, avant la fusion.
 on:
   push:
     branches: [main]
@@ -37,6 +35,5 @@ jobs:
       - name: Test de la page dans le navigateur
         run: python3 test_site.py
 
-      # Chaque chiffre affiché recalculé depuis data/site.json
       - name: Chiffres affichés par la page
         run: python3 test_site_values.py

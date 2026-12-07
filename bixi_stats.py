@@ -1,27 +1,3 @@
-"""Statistiques annuelles et mensuelles des trajets BIXI.
-
-Deux usages :
-  - module importé par genMap.py : BixiYearAggregator agrège l'année courante
-    (bixi.csv) ligne par ligne ;
-  - script `python3 bixi_stats.py` : construit bixi_cache.json avec les années
-    complètes passées (2014 → année précédente), à partir des ZIP publiés sur
-    https://bixi.com/en/open-data/. Seules les années absentes du cache sont
-    téléchargées, donc l'exécution quotidienne ne fait normalement rien.
-
-Chaque année est résumée deux fois : tout le réseau, et « Montréal » — les
-trajets partis d'une station située dans l'un des 19 arrondissements de la
-Ville de Montréal (hors Laval, Longueuil, Westmount, Mont-Royal, etc.). Les
-stations sont situées avec les limites administratives des données ouvertes de
-la Ville ; à défaut, avec la colonne d'arrondissement des fichiers 2022+.
-
-Deux formats de CSV coexistent dans les données ouvertes BIXI :
-  - 2014–2021 : start_date, start_station_code (ou emplacement_pk_start),
-    end_station_code, duration_sec, is_member ; les noms et coordonnées des
-    stations sont dans un fichier Stations_AAAA.csv séparé ;
-  - 2022+     : STARTSTATIONNAME, STARTSTATIONARRONDISSEMENT,
-    STARTSTATIONLATITUDE/LONGITUDE, ENDSTATIONNAME, STARTTIMEMS, ENDTIMEMS
-    (horodatage UTC en ms, pas d'info membre).
-"""
 import csv
 import io
 import json
@@ -43,10 +19,8 @@ LOCAL_DISTRICTS_FILE = 'data/districts-electoraux-2025.json'
 FIRST_YEAR = 2014
 MTL_TZ = ZoneInfo('America/Montreal')
 
-# Durées retenues pour les moyennes (les trajets hors bornes restent comptés)
 MIN_DURATION_S = 60
 MAX_DURATION_S = 4 * 3600
-# Bornes (minutes) de la répartition des durées
 DURATION_BUCKETS_MIN = [10, 20, 30, 45, 60]
 TOP_STATIONS = 10
 
@@ -67,16 +41,7 @@ def _norm(text):
 _MTL_BOROUGHS_NORM = {_norm(b) for b in MTL_BOROUGHS}
 
 
-# ── Limites de la Ville de Montréal ──────────────────────────────────────────
 def load_montreal_polygons():
-    """Polygones des 19 arrondissements de Montréal.
-
-    Lit LOCAL_DISTRICTS_FILE (districts électoraux, commité dans le dépôt —
-    même source que la résolution d'arrondissement des compteurs dans
-    genMap.py) plutôt que d'interroger l'API CKAN à chaque génération.
-
-    Retourne [(bbox, anneaux)] ou None si le fichier local est absent.
-    """
     if not os.path.exists(LOCAL_DISTRICTS_FILE):
         print(f"BIXI : {LOCAL_DISTRICTS_FILE} introuvable — repli sur la colonne arrondissement.")
         return None
@@ -120,10 +85,9 @@ def _in_montreal(lat, lon, polygons):
 
 
 class _Stats:
-    """Accumulateur pour un périmètre (tout le réseau ou Montréal)."""
 
     def __init__(self):
-        self.daily = Counter()            # 'AAAA-MM-JJ' -> trajets
+        self.daily = Counter()
         self.hourly = [0] * 24
         self.dur_sum = 0
         self.dur_n = 0
@@ -172,16 +136,15 @@ class _Stats:
 
 
 class BixiYearAggregator:
-    """Accumule les statistiques d'une année de trajets BIXI (réseau + Montréal)."""
 
     def __init__(self, polygons=None):
         self.all = _Stats()
         self.mtl = _Stats()
         self.polygons = polygons
-        self.station_names = {}           # code -> nom (ancien format)
-        self.station_coords = {}          # code -> (lat, lon) (ancien format)
-        self._in_mtl = {}                 # station -> bool | None
-        self._hour_cache = {}             # heure UTC (ms // 3.6e6) -> (date, heure) locales
+        self.station_names = {}
+        self.station_coords = {}
+        self._in_mtl = {}
+        self._hour_cache = {}
 
     def _local(self, ms):
         key = ms // 3600000
@@ -203,7 +166,6 @@ class BixiYearAggregator:
         return hit
 
     def add_row(self, row):
-        """Ajoute une ligne de CSV (dict) — détecte le format automatiquement."""
         try:
             if 'STARTTIMEMS' in row:
                 start_ms = int(float(row['STARTTIMEMS']))
@@ -236,7 +198,6 @@ class BixiYearAggregator:
             self.mtl.add(date, hour, duration, start, end, member)
 
     def add_station_row(self, row):
-        """Ligne d'un fichier Stations_AAAA.csv (ancien format)."""
         code = (row.get('code') or row.get('pk') or row.get('Code') or '').strip()
         name = (row.get('name') or row.get('Name') or '').strip()
         if code and name:
@@ -247,23 +208,19 @@ class BixiYearAggregator:
             pass
 
     def live_year(self):
-        """Année majoritaire des trajets (bixi.csv ne contient qu'une année)."""
         years = Counter()
         for d, n in self.all.daily.items():
             years[d[:4]] += n
         return years.most_common(1)[0][0] if years else None
 
     def summary(self, year=None):
-        """Résumé sérialisable ; `year` écarte les trajets d'autres années."""
         out = self.all.summary(self.station_names, year)
         if out:
             out['mtl'] = self.mtl.summary(self.station_names, year)
         return out
 
 
-# ── Lecture des ZIP de données ouvertes ──────────────────────────────────────
 def _iter_csv_members(zf):
-    """Parcourt les CSV d'un ZIP, y compris ceux de ZIP imbriqués."""
     for name in sorted(zf.namelist()):
         if '__MACOSX' in name:
             continue
@@ -279,7 +236,6 @@ def aggregate_zip(path, year, polygons=None):
     agg = BixiYearAggregator(polygons)
     with zipfile.ZipFile(path) as zf:
         members = list(_iter_csv_members(zf))
-        # Stations d'abord (ancien format) pour nommer et situer les codes
         trip_members = []
         for z, name in members:
             with z.open(name) as f:
@@ -302,7 +258,6 @@ def aggregate_zip(path, year, polygons=None):
 
 
 def find_zip_urls():
-    """{année: url} des ZIP publiés sur la page de données ouvertes BIXI."""
     req = urllib.request.Request(BIXI_OPEN_DATA_URL, headers={'User-Agent': 'Mozilla/5.0'})
     html = urllib.request.urlopen(req, timeout=30).read().decode('utf-8', errors='ignore')
     by_year = defaultdict(list)
@@ -310,8 +265,6 @@ def find_zip_urls():
         m = re.search(r'(20\d\d)', url.rsplit('/', 1)[-1])
         if m:
             by_year[int(m.group(1))].append(url)
-    # Plusieurs versions d'une même année : la plus récente a le nom le plus long
-    # (ex. DonneesOuvertes2024_0102…1112.zip)
     return {y: max(urls, key=lambda u: len(u.rsplit('/', 1)[-1])) for y, urls in by_year.items()}
 
 
@@ -323,7 +276,6 @@ def load_cache(path=BIXI_CACHE_FILE):
 
 
 def merge_live(cache, live_summary, live_year, current_year):
-    """Ajoute l'année de bixi.csv au cache (sans écraser une année complète)."""
     years = dict(cache)
     if live_summary and live_year and live_year not in years:
         live_summary['partial'] = int(live_year) == current_year
@@ -336,7 +288,6 @@ def merge_live(cache, live_summary, live_year, current_year):
 def update_cache(path=BIXI_CACHE_FILE):
     cache = load_cache(path)
     current_year = datetime.now(MTL_TZ).year
-    # Une année sans résumé « Montréal » date d'avant le filtre : on la refait
     missing = [y for y in range(FIRST_YEAR, current_year) if 'mtl' not in cache.get(str(y), {})]
     if not missing:
         print("BIXI : cache historique complet — rien à télécharger.")
@@ -376,25 +327,12 @@ def update_cache(path=BIXI_CACHE_FILE):
         cache[str(year)] = summary
         mtl = summary['mtl']['trips'] if summary.get('mtl') else 0
         print(f"BIXI {year} : {summary['trips']:,} trajets, dont {mtl:,} partis de Montréal.")
-        # Sauvegarde après chaque année : un échec plus loin ne perd rien
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(dict(sorted(cache.items())), f, ensure_ascii=False, separators=(',', ':'))
 
 
 
 
-# ── Trajets par arrondissement, mois par mois (page Arrondissements) ─────────
-# Chaque station est rattachée à l'arrondissement que BIXI lui donne
-# (colonnes STARTSTATIONARRONDISSEMENT / ENDSTATIONARRONDISSEMENT, format
-# 2022+), ramené au nom officiel de la Ville en ignorant accents et tirets
-# (« Rosemont - La Petite-Patrie » → « Rosemont–La Petite-Patrie »). Colonne
-# vide : polygones des districts électoraux, comme pour les compteurs. Hors des
-# 19 arrondissements (Westmount, Longueuil…), le nom de BIXI est gardé tel quel.
-#
-# Les années passées sont résumées une fois dans ARR_CACHE_FILE (années
-# courante − 2 et − 1, assez pour 12 mois glissants et les 12 mois d'avant) ;
-# l'année en cours vient de bixi.csv, dans genMap.py. Les mois de plusieurs
-# fichiers s'additionnent : un trajet n'est publié que dans un seul fichier.
 ARR_CACHE_FILE = 'bixi_arr_cache.json'
 ARR_TOP_STATIONS = 10
 ARR_TOP_DEST = 6
@@ -403,7 +341,6 @@ _BOROUGH_BY_NORM = {_norm(b): b for b in MTL_BOROUGHS}
 
 
 def load_arrondissement_polygons():
-    """[(arrondissement, bbox, anneaux)] des districts électoraux, ou []."""
     if not os.path.exists(LOCAL_DISTRICTS_FILE):
         return []
     with open(LOCAL_DISTRICTS_FILE, encoding='utf-8') as f:
@@ -427,12 +364,11 @@ def _new_arr_rec():
 
 
 class BixiArrAggregator:
-    """Trajets partis de / arrivés dans chaque arrondissement, par mois."""
 
     def __init__(self, polygons=None):
-        self.months = {}                  # 'AAAA-MM' -> {arrondissement: rec}
+        self.months = {}
         self.polygons = polygons or []
-        self._where = {}                  # (station, arrondissement BIXI) -> (nom, dans Montréal ?)
+        self._where = {}
         self._hour_cache = {}
         self.last_date = None
 
@@ -524,7 +460,6 @@ def _add_arr_rec(tgt, rec):
 
 
 def merge_arr_months(*sources):
-    """Additionne les mois de plusieurs fichiers ({mois: {arrondissement: rec}})."""
     out = {}
     for months in sources:
         for month, boroughs in months.items():
@@ -539,12 +474,6 @@ def _shift_month(month, k):
 
 
 def arr_window(months, last_date, years_available):
-    """Résumé des 12 derniers mois disponibles, par arrondissement.
-
-    `months` : mois fusionnés ; `last_date` : dernier jour avec des trajets ;
-    `years_available` : années dont un fichier BIXI a été lu (pour savoir si
-    les 12 mois précédents sont couverts).
-    """
     if not last_date:
         return None
     end = last_date[:7]
@@ -612,12 +541,6 @@ def aggregate_zip_arr(path, polygons=None):
 
 
 def update_arr_cache(path=ARR_CACHE_FILE):
-    """Résume par arrondissement les deux années précédentes.
-
-    Une année est refaite si le ZIP publié par BIXI a changé de nom (ex. ZIP
-    partiel remplacé par l'année complète) ; les années trop anciennes sont
-    retirées.
-    """
     cache = load_arr_cache(path)
     current_year = datetime.now(MTL_TZ).year
     needed = [current_year - 2, current_year - 1]

@@ -1,18 +1,3 @@
-"""
-Vérifie que chaque chiffre affiché par la page correspond aux données publiées.
-
-Pour chaque page (Compteurs, Vue globale, Arrondissements, Vélo d'hiver, BIXI),
-les valeurs sont recalculées ici, en Python, directement à partir de
-data/site.json et selon la définition affichée à l'utilisateur — sans réutiliser
-les calculs de assets/app.js — puis comparées au texte réellement affiché dans
-le navigateur (Playwright). Seules les fonctions de mise en forme de la page
-(dates en français) sont réutilisées pour construire les libellés attendus.
-
-    pip install playwright && python3 -m playwright install chromium
-    python3 test_site_values.py
-
-Mêmes variables d'environnement facultatives que test_site.py (CHROMIUM_PATH, CDN_DIR).
-"""
 import json
 import math
 import os
@@ -33,14 +18,10 @@ WARN = "\033[93m AVERT.\033[0m"
 failures, warnings, hard_failures = [], [], []
 n_checks = 0
 
-# Mieux vaut publier chaque jour avec quelques compteurs en écart que de manquer
-# des jours complets de publication pour un détail isolé. Un crash de la page
-# (hard_check) reste bloquant peu importe ce seuil.
 MAX_TOLERATED_FAILURES = 2
 
 
 def warn(name, detail):
-    """Limite de méthode connue : signalée, mais ne bloque pas la publication."""
     print(f"{WARN}  {name}")
     print(f"       → {detail}")
     warnings.append(name)
@@ -56,7 +37,6 @@ def check(name, condition, detail=""):
 
 
 def hard_check(name, condition, detail=""):
-    """Comme check(), mais pour un plantage de la page : jamais toléré, même sous le seuil."""
     global n_checks
     n_checks += 1
     if not condition:
@@ -66,7 +46,6 @@ def hard_check(name, condition, detail=""):
 
 
 def section(title, before):
-    """Résumé d'une section : nombre de vérifications et d'échecs."""
     n_fail = len(failures) - before[1]
     n = n_checks - before[0]
     status = PASS if not n_fail else FAIL
@@ -77,15 +56,11 @@ def mark():
     return (n_checks, len(failures))
 
 
-# ── Utilitaires ──────────────────────────────────────────────────────────────
-
 def js_fixed1(x):
-    """Number.prototype.toFixed(1) : arrondi à 0,5 près en s'éloignant de zéro, sur la valeur binaire exacte."""
     return float(Decimal(x).quantize(Decimal('0.1'), rounding=ROUND_HALF_UP))
 
 
 def jround(x):
-    """Math.round de JavaScript (arrondi vers +∞ à .5), et non l'arrondi bancaire de Python."""
     return math.floor(x + 0.5)
 
 
@@ -93,7 +68,6 @@ _NUM_RE = re.compile(r'[-−]?\d+(?:[.,]\d+)?')
 
 
 def nums(text):
-    """Nombres d'un texte formaté fr-CA (espaces fines insécables, virgule décimale)."""
     t = re.sub(r'(?<=\d)[   ](?=\d)', '', text or '')
     return [float(m.replace('−', '-').replace(',', '.')) for m in _NUM_RE.findall(t)]
 
@@ -112,7 +86,6 @@ def shift(d, k):
 
 
 def weekday(d):
-    """0 = lundi … 6 = dimanche."""
     return date.fromisoformat(d).weekday()
 
 
@@ -139,8 +112,6 @@ def close(a, b, tol=0.5):
     return a is not None and b is not None and abs(a - b) <= tol
 
 
-# ── Données publiées ─────────────────────────────────────────────────────────
-
 with open(SITE_DATA_FILE, encoding='utf-8') as f:
     SITE = json.load(f)
 
@@ -153,7 +124,6 @@ HOURLY_DAYS = SITE['HOURLY_DAYS']
 
 
 def counter_daily(inst):
-    """Total quotidien d'un compteur, toutes directions (jours sans aucune donnée exclus)."""
     d = DAILY[inst]
     out = {}
     for i, day in enumerate(d['labels']):
@@ -164,7 +134,6 @@ def counter_daily(inst):
 
 
 def counter_hourly(inst):
-    """{étiquette horaire: total toutes directions} sur la fenêtre horaire."""
     c = SITE['allChartData'][inst]
     labels = decode_hour_runs(c['hours'])
     out = {}
@@ -175,11 +144,7 @@ def counter_hourly(inst):
     return out
 
 
-# ── Spécifications (ce que chaque chiffre affiché est censé représenter) ────
-
 def spec_counter_stats(inst, days):
-    """Statistiques du panneau Compteurs pour les `days` derniers jours du compteur :
-    total, moyenne par jour de données, deux heures de pointe (≥ 3 h d'écart)."""
     daily = counter_daily(inst)
     max_day = max(daily)
     start = shift(max_day, -(days - 1))
@@ -254,14 +219,6 @@ def is_winter(d):
 
 
 def spec_winter(daily_map, today, season=None):
-    """Statistiques de la saison d'hiver (déc.–mars) la plus récente terminée
-    (à défaut, la saison en cours).
-    season : saison imposée. La page choisit UNE saison pour tout le site, à
-    partir de tous les compteurs (hiverSeason() de app.js), et l'applique à
-    chaque compteur : l'explorateur par compteur doit donc recevoir la saison
-    de l'ensemble, pas en recalculer une par compteur (un capteur installé
-    après le dernier hiver terminé n'a que des jours de l'hiver en cours ;
-    la page affiche alors « Pas assez de données hivernales »)."""
     winter = {d: v for d, v in daily_map.items() if is_winter(d)}
     seasons = sorted({winter_season(d) for d in winter})
     current = winter_season(today) if is_winter(today) else None
@@ -308,13 +265,9 @@ def spec_winter(daily_map, today, season=None):
     }
 
 
-# ── Pages ────────────────────────────────────────────────────────────────────
-
 def test_counters_page(page):
     print("\n=== Page Compteurs : statistiques de chaque compteur ===")
     before = mark()
-    # Les compteurs remplacés par un autre au même emplacement n'ont plus de fiche :
-    # absents des listes et de la carte, leur lien ouvre la fiche du nouveau (DONNEES.md)
     for inst in sorted(i for i in DAILY if i not in SITE.get('counterSuccessors', {})):
         page.evaluate("id => { document.getElementById('counterSelectDesktop').value = id; selectCounter(id); }", inst)
         for days in (7, 30, 90, 180, 365):
@@ -335,7 +288,6 @@ def test_counters_page(page):
                 ok = bool(peak_hours) and hour_tot.get(int(peak_hours[0])) == best
                 check(f"{tag} Heure de pointe", ok,
                       f"affiché {got['peak']!r}, maximum {best} à {[h for h, v in hour_tot.items() if v == best]}")
-                # Deuxième ligne : « 8 h (≈ 21/h) · 17 h (≈ 23/h) » ; la moyenne suit « ≈ »
                 avgs = [num(part) for part in got['peak'].split('\n')[-1].split('≈')[1:]]
                 if ok and avgs:
                     check(f"{tag} Passages/heure à la pointe", avgs[0] == jround(best / n_days),
@@ -347,7 +299,6 @@ def test_logo(page):
     print("\n=== Logo de la page d'accueil ===")
     before = mark()
     s = SITE['globalStats']['yesterday']
-    # L'afficheur roule jusqu'au total : on attend la fin de l'animation
     page.wait_for_function("() => { const l = document.getElementById('logo-accueil'); const t = [...document.querySelectorAll('#logo-compteur text')]"
                            ".map(e => e.textContent).join(''); return l && t && Number(t) === Number(l.dataset.total); }", timeout=8000)
     shown = page.evaluate("() => [...document.querySelectorAll('#logo-compteur text')].map(e => e.textContent).join('')")
@@ -376,7 +327,6 @@ def test_global_page(page):
                 check(f"[{key}] Top compteur {t['label']}", t['label'] in meta and
                       any(n == t['vol'] for n in nums(meta)), meta)
         if s['peak_hour'] is not None:
-            # Typographie française : « 16 h–17 h » (espaces insécables)
             check(f"[{key}] Heure de pointe",
                   f"{s['peak_hour']} h–{s['peak_hour'] + 1} h" in re.sub(r'[  ]', ' ', meta), meta)
     check("Trois cartes (hier, 7 jours, mois)", len(shown) == 3, f"{len(shown)} cartes")
@@ -398,8 +348,6 @@ def test_global_page(page):
     check("Graphique annuel : capteurs au sol + photo/vidéo = total de l'année",
           sol and fut and [a + b for a, b in zip(sol['data'], fut['data'])] ==
           [SITE['historicalYearlyTotals'][y] for y in exp_years])
-    # Part photo/vidéo : années tirées des données récentes seulement (les totaux des
-    # années du portail ne comptent que les capteurs au sol)
     live = {str(y) for y in SITE.get('historicalLiveYears', [])}
     det = defaultdict(int)
     for inst, years in SITE['counterHistoricalData'].items():
@@ -508,7 +456,6 @@ def test_arr_page(page):
 
 
 def test_arr_bixi(page, arr):
-    """Sous-section BIXI de la page Arrondissements : chaque chiffre affiché."""
     BA = SITE.get('bixiArr') or {}
     b = BA.get('boroughs', {}).get(arr)
     tag = f"[{arr} BIXI]"
@@ -525,7 +472,7 @@ def test_arr_bixi(page, arr):
     if 'prevDep' in b:
         p = (b['dep'] - b['prevDep']) / b['prevDep'] * 100
         check(f"{tag} Variation vs 12 mois précédents", close(abs(meta[0]), abs(p), 0.051), f"{bc[0]['meta']} ≠ {p:.1f} %")
-        meta = meta[2:]                    # « ▲ +x % vs les 12 mois précédents »
+        meta = meta[2:]
     check(f"{tag} Rang parmi les arrondissements", meta[:2] == [rank, len(deps)], f"{bc[0]['meta']} ≠ {rank}/{len(deps)}")
     share = b['dep'] / sum(deps) * 100
     check(f"{tag} Part des départs de Montréal", close(meta[2], share, 0.051), f"{bc[0]['meta']} ≠ {share:.1f} %")
@@ -554,7 +501,7 @@ def test_arr_bixi(page, arr):
     check(f"{tag} Graphique des heures de départ", hourly and hourly['data'] == b['hourly'], "")
     rows = page.evaluate("""() => [...document.querySelectorAll('#arr-bixi-stations .arr-row')]
         .map(r => [r.querySelector('.arr-name').innerText, r.querySelector('.arr-vol').innerText])""")
-    ws = lambda t: ' '.join(t.split())     # le navigateur réduit les espaces multiples des noms BIXI
+    ws = lambda t: ' '.join(t.split())
     check(f"{tag} Stations les plus populaires",
           [[ws(n), num(v)] for n, v in rows] == [[ws(n), v] for n, v in b['topStations']],
           f"{rows[:2]} ≠ {b['topStations'][:2]}")
@@ -600,8 +547,6 @@ def test_hiver_page(page, today):
     check("Jours de neige pédalés (n / total)", nums(shown[3]['meta'])[:2] == [w['snow_ridden'], w['snow_total']],
           f"{shown[3]['meta']} ≠ {w['snow_ridden']} / {w['snow_total']}")
 
-    # Saisons : déc. (année précédente) + janv.–mars depuis l'historique ; la saison des
-    # cartes depuis les données quotidiennes (tous les compteurs, décembre compris)
     trend = {'boucle': defaultdict(int), 'fut': defaultdict(int)}
     for inst, years in SITE['counterHistoricalData'].items():
         for y, months in years.items():
@@ -626,13 +571,12 @@ def test_hiver_page(page, today):
         check("Saison des cartes = même saison dans le graphique", sol['data'][i] + fut['data'][i] == w['total'],
               f"carte {w['total']:,}, graphique {sol['data'][i] + fut['data'][i]:,} pour {w['season']}")
 
-    # Explorer un compteur l'hiver : moyenne combinée puis chaque compteur
     options = page.evaluate("() => [...document.querySelectorAll('#hiverCounterSelect option')].map(o => o.value)")
     for inst in options:
         page.select_option('#hiverCounterSelect', inst)
         page.wait_for_timeout(60)
         dm = glob if inst == '__all__' else counter_daily(inst)
-        ws = spec_winter(dm, today, season=w['season'])   # même saison que la page pour tous les compteurs
+        ws = spec_winter(dm, today, season=w['season'])
         tag = f"[hiver {inst}]"
         dow = chart_data(page, '__hiver_dow_passages__')
         check(f"{tag} Passages moyens par jour de semaine", dow and dow['data'] == ws['dow_avg'],
@@ -659,7 +603,6 @@ def test_hiver_page(page, today):
             check(f"{tag} Fait marquant : jour le plus enneigé", any(close(x, ws['snowiest'], 0.05) for x in nums(rec)), rec)
     page.select_option('#hiverCounterSelect', '__all__')
 
-    # BIXI l'hiver
     seasons = defaultdict(int)
     months = defaultdict(set)
     for y, s in SITE['bixiYearly'].items():
@@ -798,7 +741,6 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None)
         page = open_page(browser, base, {'width': 1366, 'height': 900}, cdn_dir, errors)
-        # Les compteurs animés affichent la valeur finale immédiatement pour la lecture
         page.evaluate("""() => { window.animateCount = (el, target) => {
             if (!el) return; el.dataset.value = target; el.textContent = target.toLocaleString('fr-CA'); }; }""")
         today = page.evaluate("() => { const d = new Date(); return d.getFullYear() + '-' + "

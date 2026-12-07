@@ -6,7 +6,6 @@ WORK_DIR="/tmp/repo"
 
 echo "$LOG ── Début de la mise à jour ──"
 
-# ── Cloner ou mettre à jour le dépôt ──────────────────────────────────────────
 if [ -d "$WORK_DIR/.git" ]; then
     echo "$LOG Pull des derniers changements..."
     git -C "$WORK_DIR" pull --quiet
@@ -21,18 +20,15 @@ git config user.email "$GIT_EMAIL"
 git config user.name "$GIT_NAME"
 git remote set-url origin "https://$GITHUB_TOKEN@github.com/$GITHUB_REPO.git"
 
-# ── Télécharger les données (logique partagée avec le workflow GitHub Actions) ─
 chmod +x fetch_data.sh
 ./fetch_data.sh
 source .fetch_status.env
 
-# ── Rien de nouveau → on arrête ───────────────────────────────────────────────
 if [ "$CSV_CHANGED" = false ] && [ "$BIXI_CHANGED" = false ] && [ "$COMPTEURS_CHANGED" = false ]; then
     echo "$LOG Aucune donnée nouvelle — rien à publier."
     exit 0
 fi
 
-# ── Incrémenter la version (patch) — avant la génération, affichée par la page ─
 if [ -f version.txt ]; then
     CURRENT_VERSION=$(cat version.txt | tr -d '[:space:]')
     IFS='.' read -r V_MAJOR V_MINOR V_PATCH <<< "$CURRENT_VERSION"
@@ -42,22 +38,18 @@ if [ -f version.txt ]; then
     echo "$LOG Version incrémentée : $CURRENT_VERSION → $NEW_VERSION"
 fi
 
-# ── Générer les données (data/site.json ; la page elle-même est statique) ─────
 echo "$LOG Historique BIXI..."
 python3 bixi_stats.py
 echo "$LOG Génération des données..."
 python3 genMap.py
 
-# ── Valider les données ────────────────────────────────────────────────────────
 echo "$LOG Validation des données..."
 python3 -m unittest test_site_format
 python3 test_data.py
 python3 test_sources.py
 
-# ── Publier sur GitHub ─────────────────────────────────────────────────────────
 echo "$LOG Vérification des changements..."
 git add data/site.json
-# Persister le cache de géocodage Nominatim si de nouveaux compteurs ont été ajoutés
 [ -f velo_meta_cache.json ] && git add velo_meta_cache.json
 [ -f bixi_cache.json ] && git add bixi_cache.json
 [ -f bixi_arr_cache.json ] && git add bixi_arr_cache.json
@@ -68,7 +60,6 @@ if git diff --staged --quiet; then
     echo "$LOG Aucun changement dans data/site.json — rien à publier."
 else
     git commit -m "data: mise à jour quotidienne ($(date -u '+%Y-%m-%d'), v$(tr -d '[:space:]' < version.txt))"
-    # Retry push (jusqu'à 3 tentatives) pour absorber les erreurs serveur GitHub transitoires
     PUSHED=false
     for attempt in 1 2 3; do
         if git push origin HEAD; then

@@ -18,21 +18,13 @@ try:
 except FileNotFoundError:
     _APP_VERSION = '?'
 
-# Fenêtre glissante de données publiées (data/site.json)
 WINDOW_DAYS = 365
-# Début de la fenêtre, calculé une seule fois : publié dans data/site.json pour
-# que test_data.py applique exactement la même limite.
 WINDOW_START = datetime.now().replace(microsecond=0) - timedelta(days=WINDOW_DAYS)
-# Au-delà de HOURLY_DAYS (comptés depuis la dernière donnée de chaque compteur),
-# seuls les totaux journaliers sont publiés — allège les données de ~50 %.
 HOURLY_DAYS = 90
-# Périodes > HOURLY_DAYS pour lesquelles le profil horaire (heure de pointe) est précalculé
 PROFILE_PERIODS = (180, 365)
 
-# Compter le nombre total de lignes pour la barre de progression
-total_lines = sum(1 for line in open('cyclistes.csv', encoding='utf-8')) - 1  # Soustraire la ligne d'en-tête
+total_lines = sum(1 for line in open('cyclistes.csv', encoding='utf-8')) - 1
 
-# Lire le fichier CSV et grouper par instance puis par direction
 data = defaultdict(lambda: defaultdict(list))
 with open('cyclistes.csv', 'r', encoding='utf-8') as f:
     reader = csv.DictReader(f)
@@ -40,7 +32,6 @@ with open('cyclistes.csv', 'r', encoding='utf-8') as f:
         if row['agg_code'] == 'h':
             data[row['instance']][row['direction']].append(row)
 
-# Filtrer les données pour garder les 12 derniers mois
 def is_within_window(date_str):
     try:
         clean = re.sub(r'[+-]\d{2}$', '', date_str.strip('"').strip())
@@ -52,27 +43,16 @@ def is_within_window(date_str):
 for instance in data.keys():
     for direction in list(data[instance].keys()):
         rows = [row for row in data[instance][direction] if is_within_window(row['periode'])]
-        # Une direction sans données dans la fenêtre (ex. ancienne direction vide
-        # remplacée par « Nord ») ne compte plus : sinon le libellé du menu
-        # croit à tort que le compteur a plusieurs directions.
         if rows:
             data[instance][direction] = rows
         else:
             del data[instance][direction]
 
-# ── Classifier les compteurs sur fût (det-) ───────────────────────────────────
 def classify_det_quality(det_data):
-    """Classifie chaque compteur det- en groupe A/B/C selon la fraîcheur des données.
-    - A : à jour (dernière donnée complète proche du max global)
-    - B : délai de publication (données récentes mais incomplètes)
-    - C : compteur potentiellement inactif (aucune donnée récente)
-    """
-    # Normaliser le format de période : '2025-11-04 14:00:00-05' → '2025-11-04'
     def day_of(periode):
         clean = re.sub(r'[+-]\d{2}$', '', periode.strip('"').strip())
         return clean[:10]
 
-    # Date max globale (compteurs det- uniquement)
     all_days = [
         day_of(row['periode'])
         for directions in det_data.values()
@@ -83,7 +63,6 @@ def classify_det_quality(det_data):
 
     quality = {}
     for instance, directions in det_data.items():
-        # Heures distinctes par jour (toutes directions confondues)
         hours_per_day = defaultdict(set)
         for rows in directions.values():
             for row in rows:
@@ -94,10 +73,6 @@ def classify_det_quality(det_data):
         last_complete = max((d for d, hrs in hours_per_day.items() if len(hrs) >= 12), default=None)
         last_any      = max(hours_per_day.keys()) if hours_per_day else None
 
-        # Le lag est calculé par rapport à la date du jour (et non au max du
-        # jeu de données) : si la source elle-même n'a pas été rafraîchie
-        # depuis longtemps, tous les compteurs seraient sinon « à jour » les
-        # uns par rapport aux autres alors qu'ils sont en réalité périmés.
         group    = 'A'
         lag_days = None
         if global_max and last_any:
@@ -127,14 +102,11 @@ def classify_det_quality(det_data):
 
 det_quality = classify_det_quality(data)
 
-# ── Intégrer velo-full-2026.csv (compteurs supplémentaires, intervalles 15 min) ──
-
 _DISTRICTS_FILE = 'data/districts-electoraux-2025.json'
-_arrondissement_districts = None  # [(NOM_ARR, [[(lng, lat), ...], ...]), ...] — anneaux, chargé une fois
+_arrondissement_districts = None
 
 
 def _point_in_ring(lng, lat, ring):
-    """Ray casting : point (lng, lat) dans un anneau de polygone GeoJSON ?"""
     inside = False
     n = len(ring)
     x, y = lng, lat
@@ -150,7 +122,6 @@ def _point_in_ring(lng, lat, ring):
 
 
 def _point_in_polygon(lng, lat, rings):
-    """Un polygone GeoJSON est [anneau_extérieur, trou1, trou2, ...]."""
     if not _point_in_ring(lng, lat, rings[0]):
         return False
     return not any(_point_in_ring(lng, lat, hole) for hole in rings[1:])
@@ -171,7 +142,7 @@ def _load_arrondissement_districts():
         geom = feat['geometry']
         if geom['type'] == 'Polygon':
             polygons = [geom['coordinates']]
-        else:  # MultiPolygon
+        else:
             polygons = geom['coordinates']
         for rings in polygons:
             _arrondissement_districts.append((nom_arr, rings))
@@ -179,10 +150,6 @@ def _load_arrondissement_districts():
 
 
 def resolve_arrondissement(lat, lng):
-    """Trouve l'arrondissement contenant (lat, lng) par point-in-polygon sur les
-    districts électoraux de Montréal (data/districts-electoraux-2025.json).
-    Retombe sur 'Montréal' si aucun district ne contient le point (ex: hors de l'île).
-    """
     for nom_arr, rings in _load_arrondissement_districts():
         if _point_in_polygon(lng, lat, rings):
             return nom_arr
@@ -190,19 +157,10 @@ def resolve_arrondissement(lat, lng):
 
 
 def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.json'):
-    """Charge compteurs.csv (intervalles 15 min), agrège à l'heure et retourne
-    un dict compatible avec data{} : {instance_id: {'N/A': [rows]}}.
-
-    - Les IDs sont préfixés 'vf-' (ex. vf-100041114) pour éviter tout conflit.
-    - Les noms des compteurs sont résolus depuis localisation_des_compteurs_velo_update.csv
-      et mis en cache dans velo_meta_cache.json.
-    - Si le fichier est absent, retourne {} sans erreur.
-    """
     if not os.path.exists(filepath):
         print(f"{filepath} introuvable — données velo-full ignorées.")
         return {}
 
-    # Charger le fichier de localisation pour nommer les compteurs (remplace Nominatim)
     localisation_noms = {}
     localisation_file = 'localisation_des_compteurs_velo_update.csv'
     if os.path.exists(localisation_file):
@@ -211,23 +169,21 @@ def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.js
                 localisation_noms[lrow['ID']] = lrow['Nom']
         print(f"Localisation : {len(localisation_noms)} noms chargés depuis {localisation_file}.")
 
-    # Charger le cache de métadonnées
     meta_cache = {}
     if os.path.exists(meta_cache_file):
         with open(meta_cache_file, encoding='utf-8') as f:
             meta_cache = json.load(f)
 
-    # Agréger les passages de 15 min → horaire
     print(f"Chargement {filepath}...")
-    counter_info = {}                                       # {cid: {lat, lng}}
-    hourly = defaultdict(lambda: defaultdict(int))          # {cid: {hour_key: total}}
+    counter_info = {}
+    hourly = defaultdict(lambda: defaultdict(int))
 
     with open(filepath, encoding='utf-8') as f:
         for row in tqdm(csv.DictReader(f), desc="velo-full (agrégation 15 min → h)"):
             cid = row['id_compteur']
             if not row['nb_passages'].strip():
-                continue                                    # valeur manquante (fréquent en 2025)
-            hh = row['heure'][:2]                           # 'HH' de 'HH:MM:SS'
+                continue
+            hh = row['heure'][:2]
             hour_key = f"{row['date']} {hh}:00:00"
             hourly[cid][hour_key] += int(row['nb_passages'])
             if cid not in counter_info:
@@ -236,8 +192,6 @@ def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.js
                     'lng': float(row['longitude'])
                 }
 
-    # Résoudre les nouveaux compteurs : nom depuis le fichier de localisation,
-    # arrondissement par point-in-polygon sur les districts électoraux (sans Nominatim)
     new_cids = [cid for cid in counter_info if cid not in meta_cache]
     if new_cids:
         print(f"Résolution de {len(new_cids)} nouveaux compteurs via le fichier de localisation...")
@@ -247,8 +201,6 @@ def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.js
             meta_cache[cid] = {'arrondissement': arr, 'rue_1': nom, 'rue_2': ''}
             print(f"  {cid} → {arr} / {meta_cache[cid]['rue_1']}")
 
-    # Ré-résoudre l'arrondissement des entrées en cache encore marquées 'Montréal'
-    # (fallback historique avant l'ajout de la résolution par polygone)
     stale_cids = [cid for cid in meta_cache
                   if meta_cache[cid].get('arrondissement') == 'Montréal' and cid in counter_info]
     if stale_cids:
@@ -263,20 +215,17 @@ def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.js
             json.dump(meta_cache, f, ensure_ascii=False, indent=2)
         print(f"  Cache métadonnées sauvegardé → {meta_cache_file}")
 
-    # Mettre à jour rue_1 depuis le CSV de localisation pour tous les compteurs connus
     for cid in meta_cache:
         if cid in localisation_noms:
             meta_cache[cid]['rue_1'] = localisation_noms[cid]
 
-    # Construire la structure compatible avec data{} (fenêtre WINDOW_DAYS, même filtre)
     cutoff = WINDOW_START
     result = {}
 
-    # Date max globale dans le fichier (toutes sources confondues) pour classifier les groupes
     all_day_keys = [hk[:10] for cid in hourly for hk in hourly[cid]]
     global_max_str = max(all_day_keys) if all_day_keys else None
 
-    vf_quality = {}  # {instance_id: {group, last_complete, last_any, lag_days}}
+    vf_quality = {}
 
     for cid in sorted(counter_info):
         instance_id = f"vf-{cid}"
@@ -286,23 +235,14 @@ def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.js
             'rue_2': ''
         })
 
-        # Exclure les jours incomplets : le portail publie parfois seulement
-        # quelques heures par jour pour les données récentes.  Un jour avec
-        # moins de 12 entrées horaires est ignoré pour ne pas fausser les stats
-        # et l'heure de pointe dans la vue « 7 derniers jours ».
         hours_per_day = defaultdict(int)
         for hk in hourly[cid]:
             hours_per_day[hk[:10]] += 1
         complete_days = {d for d, n in hours_per_day.items() if n >= 12}
 
-        # ── Classifier ce compteur (Groupe A / B / C) ──────────────────────
         last_complete = max(complete_days) if complete_days else None
         last_any      = max(hours_per_day.keys()) if hours_per_day else None
 
-        # Le lag est calculé par rapport à la date du jour (et non au max du
-        # jeu de données) : si la source elle-même n'a pas été rafraîchie
-        # depuis longtemps, tous les compteurs seraient sinon « à jour » les
-        # uns par rapport aux autres alors qu'ils sont en réalité périmés.
         group    = 'A'
         lag_days = None
         if global_max_str and last_any:
@@ -310,9 +250,9 @@ def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.js
             lag_any      = (now - datetime.fromisoformat(last_any)).days
             lag_complete = (now - datetime.fromisoformat(last_complete)).days if last_complete else 999
             if lag_any > 30:
-                group = 'C'   # Plus de données récentes → inactif / désaffecté
+                group = 'C'
             elif lag_complete > 7:
-                group = 'B'   # Données récentes mais incomplètes → délai de publication
+                group = 'B'
         else:
             group = 'C'
 
@@ -356,7 +296,6 @@ def load_velo_full(filepath='compteurs.csv', meta_cache_file='velo_meta_cache.js
 vf_data, vf_quality = load_velo_full('compteurs.csv')
 data.update(vf_data)
 
-# Détecter les compteurs avec des lacunes significatives dans les données
 def has_significant_gaps(instance_data, gap_days=14, missing_ratio=0.20):
     all_dates = set()
     for rows in instance_data.values():
@@ -380,8 +319,6 @@ def has_significant_gaps(instance_data, gap_days=14, missing_ratio=0.20):
 
 gappy_instances = {inst for inst, dirs in data.items() if has_significant_gaps(dirs)}
 
-# ── Météo ─────────────────────────────────────────────────────────────────────
-
 def weather_icon(code):
     if code is None:             return '🌡️'
     if code == 0:                return '☀️'
@@ -401,7 +338,6 @@ def is_bad_weather(w):
     return (w.get('precip') or 0) > 15 or (w.get('snow') or 0) > 5 or (w.get('tmax') or 20) < -15
 
 def fetch_weather_data():
-    """Météo quotidienne de Montréal via Open-Meteo (archive + forecast récent)."""
     LAT, LNG = 45.5017, -73.5673
     start = (datetime.now() - timedelta(days=WINDOW_DAYS + 2)).strftime('%Y-%m-%d')
     today = datetime.now().strftime('%Y-%m-%d')
@@ -440,22 +376,9 @@ def fetch_weather_data():
 
 weather_data = fetch_weather_data()
 
-# Détecter les jours avec un volume anormalement bas (dysfonctionnement probable du compteur)
 def detect_anomalies(instance_data, min_ref_days=4, z_threshold=2.5, min_hours=4,
                      ratio_threshold=0.5, adj_ratio_threshold=0.2, adj_window=6,
                      min_expected_total=50, weather_data=None):
-    """
-    Détecte les jours avec un taux horaire anormalement bas par deux méthodes
-    complémentaires, et signale si l'une ou l'autre est déclenchée :
-
-    1. Jour de semaine (z-score) : compare le taux horaire (passages/h) du jour
-       à la moyenne (μ) et l'écart-type (σ) des jours complets (≥18h) du même
-       jour de semaine. Signale si taux < μ − 2,5σ ET < 50% de μ.
-
-    2. Jours adjacents : compare le taux horaire aux jours complets dans une
-       fenêtre de ±adj_window jours. Signale si taux < 25% de la moyenne des
-       jours adjacents (≥3 jours de référence requis). Robuste à la saisonnalité.
-    """
     daily = defaultdict(lambda: {"total": 0, "hours": 0})
     for rows in instance_data.values():
         for row in rows:
@@ -473,7 +396,6 @@ def detect_anomalies(instance_data, min_ref_days=4, z_threshold=2.5, min_hours=4
 
     typical_hours = median(v["hours"] for v in full_days.values())
     typical_total = median(v["total"] for v in full_days.values())
-    # Seuil dynamique : 25 % de la médiane journalière, plancher absolu à 10
     min_expected_effective = max(10, typical_total * 0.25)
 
     anomalies = {}
@@ -485,7 +407,6 @@ def detect_anomalies(instance_data, min_ref_days=4, z_threshold=2.5, min_hours=4
         except:
             continue
 
-        # Méthode 1 : même jour de semaine
         dow_refs = [fd["total"] / fd["hours"] for ds, fd in full_days.items()
                     if ds != d_str and datetime.fromisoformat(ds).weekday() == dow]
         flagged_dow = False
@@ -497,7 +418,6 @@ def detect_anomalies(instance_data, min_ref_days=4, z_threshold=2.5, min_hours=4
                 z = (rate - mu_dow) / sigma if sigma > 0 else -99.0
                 flagged_dow = z < -z_threshold
 
-        # Méthode 2 : jours adjacents (±adj_window jours)
         adj_refs = []
         for ds, fd in full_days.items():
             if ds == d_str:
@@ -533,7 +453,6 @@ def detect_anomalies(instance_data, min_ref_days=4, z_threshold=2.5, min_hours=4
                 "z_score": round(z_val, 1)
             }
 
-    # Détecter les journées entièrement absentes dans la plage active du compteur
     all_dates = set(daily.keys())
     if all_dates:
         first_date = min(all_dates)
@@ -570,22 +489,9 @@ def detect_anomalies(instance_data, min_ref_days=4, z_threshold=2.5, min_hours=4
 anomaly_data = {inst: det for inst, dirs in data.items()
                 if (det := detect_anomalies(dirs, weather_data=weather_data))}
 
-# ── Données historiques (2009–présent) ───────────────────────────────────────
 HIST_CACHE_FILE = 'hist_cache.json'
 
 def load_historical_data(historique_dir='historique'):
-    """Charge les données historiques.
-
-    Priorité :
-      1. hist_cache.json  (pré-calculé, commitable sur GitHub)
-      2. dossier historique/ (parsing des CSV bruts, génère aussi hist_cache.json)
-      3. Aucune source disponible → retourne des dicts vides
-
-    Retourne:
-        global_yearly: {year: total_passages}
-        counter_monthly: {'vf-ID': {year: {month: total}}}
-    """
-    # ── 1. Cache pré-calculé ──────────────────────────────────────────────────
     if os.path.exists(HIST_CACHE_FILE):
         print(f"Historique : cache trouvé → {HIST_CACHE_FILE}")
         with open(HIST_CACHE_FILE, encoding='utf-8') as f:
@@ -601,14 +507,12 @@ def load_historical_data(historique_dir='historique'):
         print(f"Historique : {len(yearly)} années, {len(monthly)} compteurs (depuis cache).")
         return yearly, ctrs, monthly, live
 
-    # ── 2. Parsing des CSV bruts ──────────────────────────────────────────────
     if not os.path.isdir(historique_dir):
         print(f"Historique : {historique_dir}/ introuvable et {HIST_CACHE_FILE} absent — ignoré.")
         return {}, {}, {}, set()
 
     print(f"Historique : parsing de {historique_dir}/ (première exécution — génère {HIST_CACHE_FILE})...")
 
-    # Mapping nom de compteur → ID numérique (depuis localisation historique)
     name_to_id = {}
     loc_file = os.path.join(historique_dir, 'localisation_des_compteurs_velo.csv')
     if os.path.exists(loc_file):
@@ -618,7 +522,6 @@ def load_historical_data(historique_dir='historique'):
                 cid = (row.get('ID') or '').strip()
                 if nom and cid:
                     name_to_id[nom] = cid
-    # Alias courants dans les CSV historiques (noms de colonnes abrégés)
     _ALIASES = {
         'Berri1':                      '100003032',
         'Rachel / Papineau':           '100003034',
@@ -632,7 +535,7 @@ def load_historical_data(historique_dir='historique'):
     name_to_id.update(_ALIASES)
 
     global_yearly    = defaultdict(int)
-    yearly_counters  = defaultdict(set)   # {year: set of counter IDs}
+    yearly_counters  = defaultdict(set)
     counter_monthly  = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
 
     csv_files = sorted(glob.glob(os.path.join(historique_dir, '*.csv')))
@@ -645,7 +548,6 @@ def load_historical_data(historique_dir='historique'):
             first_line = f.readline().strip()
 
         if 'id_compteur' in first_line:
-            # Format long : 2009 (nb_passage) et 2019-2025 (nb_passages)
             col_nb = 'nb_passages' if 'nb_passages' in first_line else 'nb_passage'
             with open(filepath, encoding='utf-8', errors='replace') as f:
                 for row in csv.DictReader(f):
@@ -663,17 +565,15 @@ def load_historical_data(historique_dir='historique'):
                         pass
 
         elif first_line.startswith('Date'):
-            # Format large : 2010-2018 (totaux journaliers, colonnes = noms des compteurs)
             with open(filepath, encoding='utf-8', errors='replace') as f:
                 reader  = csv.reader(f)
                 headers = next(reader)
 
-            # Détecter si la 2e colonne est vide (colonne heure) → décaler de 2
             data_start = 2 if (len(headers) > 1 and not headers[1].strip()) else 1
             col_names  = headers[data_start:]
 
             with open(filepath, encoding='utf-8', errors='replace') as f:
-                next(csv.reader(f))   # sauter l'entête
+                next(csv.reader(f))
                 reader = csv.reader(f)
                 for row in reader:
                     if not row or not row[0].strip():
@@ -712,7 +612,6 @@ def load_historical_data(historique_dir='historique'):
     result_monthly   = {k: {yr: dict(months) for yr, months in yrs.items()}
                         for k, yrs in counter_monthly.items()}
 
-    # Sauvegarder le cache pour les prochaines exécutions sans historique/
     try:
         with open(HIST_CACHE_FILE, 'w', encoding='utf-8') as f:
             json.dump({'yearly': result_yearly, 'yearly_counters': result_ctrs,
@@ -727,16 +626,7 @@ def load_historical_data(historique_dir='historique'):
 
 hist_yearly, hist_yearly_counters, hist_counter_monthly, hist_live_years = load_historical_data()
 
-# ── Enregistrer les données récentes dans l'historique ───────────────────────
-# hist_cache.json contient les fichiers annuels du portail (jusqu'à l'année
-# précédente). Chaque jour, les mois entièrement compris dans la fenêtre y sont
-# enregistrés, pour qu'une année ne disparaisse pas des graphiques le 1er janvier :
-#  - années « récentes » (commencées après le début de la fenêtre, ex. 2026) :
-#    tous leurs mois sont réécrits et leurs totaux recalculés depuis les données ;
-#  - années plus anciennes (totaux officiels du portail) : seuls les mois absents
-#    sont ajoutés (ex. décembre 2025 des capteurs photo/vidéo, pour la saison
-#    d'hiver 2025–26), sans modifier le total annuel publié par le portail.
-_live_months = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))   # inst → année → mois → total
+_live_months = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
 for _inst, _directions in data.items():
     for _rows in _directions.values():
         for _row in _rows:
@@ -750,7 +640,7 @@ for _inst, _years in _live_months.items():
     for _yr, _months in _years.items():
         for _mo, _v in _months.items():
             if datetime(_yr, _mo, 1) <= WINDOW_START:
-                continue                    # mois partiellement hors de la fenêtre : inchangé
+                continue
             _cm = hist_counter_monthly.setdefault(_inst, {}).setdefault(_yr, {})
             if _yr in hist_live_years or _mo not in _cm:
                 _cm[_mo] = _v
@@ -769,16 +659,12 @@ print(f"Historique : {len(hist_yearly)} années ({', '.join(map(str, sorted(hist
       f"depuis les données récentes), {len(hist_counter_monthly)} compteurs.")
 
 
-# ── Données de la page (data/site.json) ──────────────────────────────────────
-# La page (index.html, assets/) est statique : genMap.py ne produit que les
-# données, lues par assets/boot.js et assets/app.js (format : site_format.py).
 site_data = {
     'version':     _APP_VERSION,
     'generatedAt': datetime.now(timezone.utc).strftime('%Y-%m-%d à %H:%M'),
     'windowStart': WINDOW_START.isoformat(sep=' '),
 }
 
-# Grouper par arrondissement (prendre le premier row disponible toutes directions confondues)
 def first_row_for(instance):
     for rows in data[instance].values():
         if rows:
@@ -795,12 +681,10 @@ def counter_label(instance, row):
     directions = sorted(data[instance].keys())
     rue2 = row.get('rue_2', '')
     location = f"{row['rue_1']} & {rue2}" if rue2 else row['rue_1']
-    # Pas de direction affichée si plusieurs directions ou direction N/A (velo-full)
     if len(directions) > 1 or directions == ['N/A']:
         return f"{location} ({instance})"
     return f"{location} — {directions[0]} ({instance})"
 
-# Un bloc de graphique par compteur (rendu par assets/boot.js) : [id, emplacement]
 site_data['counters'] = []
 for instance in data:
     row = first_row_for(instance)
@@ -813,7 +697,6 @@ for instance in data:
 DIRECTION_COLORS = ['#1DB860', '#29ABE2']
 DIRECTION_FILLS  = ['rgba(29,184,96,0.15)', 'rgba(41,171,226,0.15)']
 
-# Données des graphiques et regroupement des compteurs par arrondissement
 site_data['HOURLY_DAYS'] = HOURLY_DAYS
 site_data['allChartData'] = {}
 site_data['allDailyData'] = {}
@@ -824,7 +707,6 @@ for instance, directions in data.items():
     all_hours = set(row['periode'][:16] for rows in directions.values() for row in rows)
     if not all_hours:
         continue
-    # Fenêtres ancrées sur la dernière donnée du compteur (comme le JS)
     max_day = datetime.fromisoformat(max(all_hours)[:10])
     hourly_from = (max_day - timedelta(days=HOURLY_DAYS - 1)).strftime('%Y-%m-%d')
     hour_labels = sorted(h for h in all_hours if h[:10] >= hourly_from)
@@ -856,15 +738,6 @@ for instance, directions in data.items():
     site_data['allDailyData'][instance] = {'labels': all_days, 'data': daily_series}
     site_data['hourProfile'][instance] = {str(p): v for p, v in profile.items()}
 
-# Compteurs remplacés : la Ville change parfois l'identifiant d'un compteur sans
-# le déplacer (ex. Rue Verdun : ZLT24020668/669 jusqu'au 31 décembre 2025, puis
-# 300041662/663 dès le 1er janvier 2026). L'ancien identifiant paraît alors
-# inactif et son marqueur cache le nouveau sur la carte. Un compteur est
-# considéré comme remplacé s'il est inactif (groupe C) et qu'un compteur actif
-# aux mêmes coordonnées commence après sa dernière donnée. Les séries restent
-# séparées et l'ancien reste dans les statistiques par arrondissement : il est
-# seulement retiré de la carte et des listes de choix, et la fiche du nouveau le
-# mentionne (assets/app.js, assets/boot.js).
 _all_quality = {**det_quality, **vf_quality}
 def _coords(inst):
     row = first_row_for(inst)
@@ -902,7 +775,6 @@ for arrondissement in sorted(by_arrondissement.keys()):
                for inst, row in counters]
     site_data['countersByArrondissement'][arrondissement] = entries
 
-# Localisation des compteurs pour la carte
 counter_locations = {}
 for instance in data.keys():
     row = first_row_for(instance)
@@ -922,7 +794,6 @@ site_data['vfDataQuality'] = all_quality
 weather_js = {d: {k: v for k, v in w.items() if k != 'code'} for d, w in weather_data.items()}
 site_data['weatherData'] = weather_js
 
-# Croiser les trajets Bixi avec les compteurs pour valider les anomalies
 def _haversine_m(lat1, lon1, lat2, lon2):
     R = 6371000
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -940,11 +811,6 @@ _bixi_arr_months = {}
 _bixi_arr_last = None
 
 if os.path.exists('bixi.csv'):
-    # bixi.csv ne change que lorsque BIXI publie un nouveau ZIP (fetch_data.sh
-    # ne le re-télécharge pas sinon) : repli sur un cache (taille+mtime du
-    # fichier + liste des compteurs) pour éviter de reparcourir ses ~9,5M
-    # lignes — et la boucle de proximité sur les 100+ compteurs — à chaque
-    # génération alors que le résultat serait identique.
     st = os.stat('bixi.csv')
     bixi_fingerprint = f"{st.st_size}:{int(st.st_mtime)}"
     sorted_counters = sorted(counter_locations)
@@ -974,7 +840,6 @@ if os.path.exists('bixi.csv'):
                     slng = float(row['STARTSTATIONLONGITUDE'])
                     elat = float(row['ENDSTATIONLATITUDE'])
                     elng = float(row['ENDSTATIONLONGITUDE'])
-                    # Jour de Montréal (et non UTC) : comparé aux totaux journaliers des compteurs
                     date = datetime.fromtimestamp(int(row['STARTTIMEMS']) / 1000, tz=timezone.utc) \
                         .astimezone(bixi_stats.MTL_TZ).strftime('%Y-%m-%d')
                     nearby = set()
@@ -1007,7 +872,6 @@ if os.path.exists('bixi.csv'):
 
 site_data['bixiNearby'] = {k: dict(v) for k, v in bixi_near_counter.items()}
 
-# Jours où les trajets Bixi dépassent le volume du compteur
 counter_daily_totals = defaultdict(lambda: defaultdict(int))
 for inst in bixi_near_counter:
     if inst in data:
@@ -1029,28 +893,20 @@ for inst, bixi_days in bixi_near_counter.items():
 
 site_data['bixiExceedsDays'] = bixi_exceeds_days
 
-# Statistiques BIXI par année : années passées depuis bixi_cache.json
-# (bixi_stats.py), année du fichier bixi.csv (résumé calculé ou repris du cache ci-dessus).
 bixi_years = bixi_stats.merge_live(bixi_stats.load_cache(), _bixi_live_summary,
                                    _bixi_live_year, datetime.now().year)
 site_data['bixiYearly'] = bixi_years
 
-# BIXI par arrondissement : 12 derniers mois disponibles. Années passées depuis
-# bixi_arr_cache.json (bixi_stats.py), année de bixi.csv calculée ci-dessus.
 _arr_cache = {y: c for y, c in bixi_stats.load_arr_cache().items() if y != _bixi_live_year}
 _arr_sources = [c['months'] for c in _arr_cache.values()] + [_bixi_arr_months]
 _arr_years = {int(y) for y in _arr_cache} | ({int(_bixi_live_year)} if _bixi_arr_months and _bixi_live_year else set())
 _arr_last = max([c.get('lastDate') or '' for c in _arr_cache.values()] + [_bixi_arr_last or '']) or None
 site_data['bixiArr'] = bixi_stats.arr_window(bixi_stats.merge_arr_months(*_arr_sources), _arr_last, _arr_years)
-# Données historiques
 site_data['historicalYearlyTotals'] = hist_yearly
 site_data['historicalYearlyCounters'] = hist_yearly_counters
 site_data['counterHistoricalData'] = hist_counter_monthly
-# Années dont le total vient des données récentes (tous les compteurs) ; les années
-# antérieures viennent des fichiers du portail (capteurs au sol seulement)
 site_data['historicalLiveYears'] = sorted(hist_live_years)
 
-# ── Vue globale : stats agrégées (compteurs groupes A + B) ────────────────────
 _active_g = [i for i in data if all_quality.get(i, {}).get('group') in ('A', 'B')]
 
 _g_daily   = defaultdict(int)
@@ -1106,13 +962,10 @@ _gs = {}
 if _g_daily:
     _max_data = max(_g_daily.keys())
     _today    = datetime.now().strftime('%Y-%m-%d')
-    # "Hier" = jour civil d'avant aujourd'hui; si données trop récentes (aujourd'hui),
-    # on recule d'un jour supplémentaire pour éviter les journées partielles.
     _hier     = (datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d')
     _hier_dt  = datetime.fromisoformat(_hier)
     _week     = [(_hier_dt - timedelta(days=i)).strftime('%Y-%m-%d') for i in range(7)]
     _month    = sorted(d for d in _g_daily if d[:7] == _hier[:7] and d <= _hier)
-    # Classement des arrondissements (7 derniers jours)
     _arr_vols = defaultdict(int)
     for _inst in _active_g:
         _arr = counter_locations.get(_inst, {}).get('arrondissement', 'Montréal')
@@ -1120,7 +973,6 @@ if _g_daily:
             _arr_vols[_arr] += _g_ctr_day[_inst].get(_d, 0)
     _arr_rank = sorted(_arr_vols.items(), key=lambda x: x[1], reverse=True)[:6]
 
-    # Statut du réseau
     _net = {g: sum(1 for q in all_quality.values() if q.get('group') == g) for g in ('A', 'B', 'C')}
     _net['total'] = len(all_quality)
 

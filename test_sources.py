@@ -1,18 +1,3 @@
-"""
-Audit des données publiées (data/site.json) contre les fichiers sources.
-
-Chaque valeur est recalculée ici à partir des fichiers bruts, avec un code
-indépendant de genMap.py, puis comparée à data/site.json. Quand la source fournit
-ses propres agrégats (totaux journaliers, mensuels et annuels de la Ville), ils
-servent de référence externe : nos totaux doivent y être identiques.
-
-    python3 test_sources.py              # après fetch_data.sh et genMap.py
-    python3 test_sources.py --profond    # + historique et BIXI des années passées,
-                                         #   retéléchargés depuis les portails (long)
-
-Les « avertissements » signalent des limites de méthode (ex. réseau de compteurs
-différent d'une année à l'autre) : ils ne bloquent pas la publication.
-"""
 import csv
 import io
 import json
@@ -40,7 +25,6 @@ n_checks = 0
 
 
 def check(name, condition, detail="", quiet=False):
-    """Une vérification ; `quiet` : n'affiche que les échecs (vérifications en série)."""
     global n_checks
     n_checks += 1
     if condition:
@@ -80,8 +64,6 @@ def shift(d, k):
     return (date.fromisoformat(d) + timedelta(days=k)).isoformat()
 
 
-# ── Données publiées ─────────────────────────────────────────────────────────
-
 with open(SITE_DATA_FILE, encoding='utf-8') as f:
     SITE = json.load(f)
 WINDOW_START = datetime.fromisoformat(SITE['windowStart'])
@@ -111,22 +93,19 @@ def site_hourly(inst):
     return out
 
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 1. Détecteurs SUM (cyclistes.csv)
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 1. Source cyclistes.csv (détecteurs SUM de la Ville) ===")
 start = mark()
 
 SUM_HEADER = ['agg_code', 'instance', 'longitude', 'latitude', 'arrondissement', 'rue_1', 'rue_2',
               'numeroVoie', 'direction', 'periode', 'volume', 'vitesseMoyenne']
-lane_hours = Counter()                       # (instance, direction, voie, heure) → nb de lignes
-lane_h_day = defaultdict(int)                # (instance, direction, voie, jour) → somme des heures
-lane_f_day = defaultdict(int)                # idem, quarts d'heure
-ville_d = defaultdict(int)                   # (instance, direction, voie, jour) → total publié
-ville_m = {}                                 # (instance, direction, voie, mois) → total publié
+lane_hours = Counter()
+lane_h_day = defaultdict(int)
+lane_f_day = defaultdict(int)
+ville_d = defaultdict(int)
+ville_m = {}
 ville_y = {}
-sum_hourly = defaultdict(lambda: defaultdict(int))   # instance → heure → total (fenêtre)
-sum_meta = defaultdict(set)                  # instance → {(lat, lng, arrondissement, rue_1, rue_2)}
+sum_hourly = defaultdict(lambda: defaultdict(int))
+sum_meta = defaultdict(set)
 sum_hours_by_day = defaultdict(lambda: defaultdict(set))
 bad_rows = Counter()
 max_hour_vol = (0, None)
@@ -136,7 +115,6 @@ with open('cyclistes.csv', encoding='utf-8') as f:
     reader = csv.DictReader(f)
     check("En-tête de cyclistes.csv", reader.fieldnames == SUM_HEADER, reader.fieldnames)
     for r in reader:
-        # Ancien format (cyclistes.csv de repli) : fuseau horaire en suffixe, ex. « -05 »
         a, p = r['agg_code'], re.sub(r'[+-]\d{2}$', '', r['periode'].strip())
         if a not in ('h', 'd', 'm', 'y', 'f'):
             bad_rows['agg_code inconnu'] += 1
@@ -203,7 +181,6 @@ def spread_m(points):
     return max((dist_m(*a, *b) for a in pts for b in pts), default=0)
 
 
-# L'orthographe des rues varie d'un fichier à l'autre : seul un déplacement compte
 moved = {i: sorted(m) for i, m in sum_meta.items() if spread_m({(x[0], x[1]) for x in m}) > 25}
 check("Aucun détecteur déplacé de plus de 25 m sur la fenêtre", not moved, list(moved.items())[:3])
 arr_changed = {i: sorted({x[2] for x in m}) for i, m in sum_meta.items() if len({x[2] for x in m}) > 1}
@@ -212,14 +189,11 @@ if max_hour_vol[0] > 1500:
     warn("Volume horaire très élevé", f"{max_hour_vol[0]} passages en une heure ({max_hour_vol[1]})")
 summary("Intégrité de cyclistes.csv et cohérence avec les agrégats de la Ville", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 2. Capteurs au sol (compteurs.csv)
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 2. Source compteurs.csv (capteurs au sol, quarts d'heure) ===")
 start = mark()
 ECO_HEADER = ['date', 'heure', 'id_compteur', 'nb_passages', 'longitude', 'latitude']
 eco_q = Counter()
-eco_hour = defaultdict(lambda: defaultdict(int))     # id → 'AAAA-MM-JJ HH:00' → total
+eco_hour = defaultdict(lambda: defaultdict(int))
 eco_hours_of_day = defaultdict(lambda: defaultdict(set))
 eco_coords = defaultdict(set)
 eco_bad = Counter()
@@ -259,8 +233,6 @@ if eco_empty_window:
 moved = {c: s for c, s in eco_coords.items() if spread_m({(float(a), float(b)) for a, b in s}) > 25}
 check("Aucun capteur au sol déplacé de plus de 25 m", not moved, list(moved.items())[:3])
 
-# Recalcul indépendant : un jour n'est retenu que s'il compte ≥ 12 heures de données
-# (le portail publie parfois des journées partielles), heures ≥ début de la fenêtre.
 eco_daily, eco_hourly, excluded = {}, {}, Counter()
 for cid, hours in eco_hour.items():
     complete = {d for d, hs in eco_hours_of_day[cid].items() if len(hs) >= 12}
@@ -292,15 +264,12 @@ for inst in sorted(site_vf & set(eco_daily)):
     check(f"[{inst}] Données horaires ({HOURLY_DAYS} derniers jours)", sh == exp_h, first_diff(sh, exp_h), quiet=True)
 summary("Capteurs au sol : totaux journaliers et horaires recalculés depuis les quarts d'heure", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 3. Détecteurs SUM : site.json contre les agrégats officiels de la Ville
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 3. Détecteurs SUM : données publiées contre les totaux de la Ville ===")
 start = mark()
 first_day = WINDOW_START.date().isoformat()
 ville_inst_day = defaultdict(lambda: defaultdict(int))
 for (inst, _, _, d), v in ville_d.items():
-    if d > first_day:                      # le 1er jour de la fenêtre est partiel
+    if d > first_day:
         ville_inst_day[inst][d] += v
 ville_inst_month = defaultdict(lambda: defaultdict(int))
 for (inst, _, _, m), v in ville_m.items():
@@ -319,7 +288,6 @@ for inst in sorted(site_det & set(sum_hourly)):
     sd_full = {d: v for d, v in sd.items() if d > first_day}
     vd = {d: v for d, v in ville_inst_day[inst].items() if d in sd_full or v}
     check(f"[{inst}] Totaux journaliers = totaux journaliers de la Ville", sd_full == vd, first_diff(sd_full, vd), quiet=True)
-    # Mois entièrement dans la fenêtre et terminés
     by_m = defaultdict(int)
     for d, v in sd.items():
         by_m[d[:7]] += v
@@ -332,9 +300,6 @@ summary("Totaux journaliers et mensuels de chaque détecteur identiques à ceux 
 ALL_DAILY = {**sum_daily, **eco_daily}
 ALL_HOURLY = {**{i: dict(h) for i, h in sum_hourly.items()}, **eco_hourly}
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 4. Profils horaires, localisations, fenêtre
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 4. Profils horaires, localisations et fenêtre ===")
 start = mark()
 for inst, daily in ALL_DAILY.items():
@@ -367,12 +332,8 @@ check("Aucune journée avant le début de la fenêtre ni après la génération"
       min(all_days) >= first_day and max(all_days) <= GEN_DATE, f"{min(all_days)} → {max(all_days)}", quiet=True)
 summary("Profils horaires (6 et 12 mois), localisations et bornes de la fenêtre", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 5. Statut des compteurs, lacunes, anomalies
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 5. Statut des compteurs, lacunes et anomalies ===")
 start = mark()
-# Heure locale de la génération : UTC (GitHub Actions) ou Montréal (poste local)
 gen_candidates = [GEN_UTC, GEN_UTC.replace(tzinfo=timezone.utc).astimezone(MTL).replace(tzinfo=None)]
 
 
@@ -439,9 +400,6 @@ for inst, days in SITE['anomalyDays'].items():
               w, quiet=True)
 summary("Statut de chaque compteur, compteurs lacunaires et cohérence des anomalies signalées", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 6. Vue globale
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 6. Vue globale ===")
 start = mark()
 GS = SITE['globalStats']
@@ -479,9 +437,6 @@ check("Statut du réseau", GS['net_status'] == {'A': net['A'], 'B': net['B'], 'C
       f"{GS['net_status']} ≠ {dict(net)}")
 summary("Totaux d'hier, des 7 derniers jours et du mois, pointes, classements, statut du réseau", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 7. Historique
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 7. Historique (2009 → année en cours) ===")
 start = mark()
 with open('hist_cache.json', encoding='utf-8') as f:
@@ -494,7 +449,6 @@ check("Historique publié = hist_cache.json (totaux, compteurs, mois, années r�
 cur = str(CUR_YEAR)
 check(f"{cur} fait partie des années tenues à jour depuis les données récentes", cur in LIVE, sorted(LIVE))
 
-# Mois entièrement compris dans la fenêtre, recalculés depuis les sources (1er jour partiel exclu)
 live_months = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
 for inst, daily in ALL_DAILY.items():
     for d, v in daily.items():
@@ -505,7 +459,6 @@ def in_window(y, m):
     return datetime(int(y), int(m), 1) > WINDOW_START
 
 
-# Cache du dernier commit : référence pour vérifier qu'aucune donnée n'est perdue ni modifiée
 prev_path = os.environ.get('HIST_CACHE_PRECEDENT')
 try:
     if prev_path:
@@ -555,9 +508,6 @@ if PREV is not None:
     check("Mois déjà enregistrés inchangés (années du portail et mois sortis de la fenêtre)", not changed, changed[:5])
 summary("Totaux annuels, nombre de compteurs et totaux mensuels par compteur", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 8. Météo
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 8. Météo (Open-Meteo) ===")
 start = mark()
 check("Météo plausible (tmin ≤ tmax, précipitations et neige ≥ 0)",
@@ -586,7 +536,6 @@ try:
         if not any(abs(w['tmax'] - a) <= 0.15 and abs(w['tmin'] - b) <= 0.15 and abs(w['precip'] - c) <= 0.15
                    and abs(w['snow'] - e) <= 0.15 for a, b, c, e in cands):
             bad.append((d, w, cands))
-    # Les jours les plus récents sont encore révisés par Open-Meteo
     old_bad = [b for b in bad if b[0] < shift(GEN_DATE, -12)]
     check("Météo identique à Open-Meteo (archive et prévisions récentes)", not old_bad, old_bad[:3])
     if bad and not old_bad:
@@ -595,9 +544,6 @@ except Exception as e:
     warn("Météo non revérifiée (Open-Meteo inaccessible)", str(e))
 summary("Valeurs météo plausibles, complètes et identiques à Open-Meteo", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 9. BIXI
-# ═════════════════════════════════════════════════════════════════════════════
 print("\n=== 9. BIXI ===")
 start = mark()
 BY = SITE['bixiYearly']
@@ -635,8 +581,6 @@ if os.path.exists('bixi.csv'):
 
     hour_local = {}
     live_daily, live_hourly = Counter(), [0] * 24
-    # BIXI par arrondissement : recompté ici, ligne par ligne, avec la colonne
-    # d'arrondissement de BIXI (polygones des districts si elle est vide)
     import unicodedata
     import bixi_stats
     _arr_polys = bixi_stats.load_arrondissement_polygons()
@@ -658,10 +602,10 @@ if os.path.exists('bixi.csv'):
             _where[k] = name
         return _where[k]
 
-    arr_dep, arr_arr, arr_int = Counter(), Counter(), Counter()       # (mois, arrondissement)
-    arr_daily = defaultdict(Counter)                                    # arrondissement → jour → départs
-    arr_hour = defaultdict(lambda: [0] * 24)                            # (mois, arrondissement)
-    arr_st = defaultdict(Counter)                                       # (mois, arrondissement) → station
+    arr_dep, arr_arr, arr_int = Counter(), Counter(), Counter()
+    arr_daily = defaultdict(Counter)
+    arr_hour = defaultdict(lambda: [0] * 24)
+    arr_st = defaultdict(Counter)
     nearby = defaultdict(Counter)
     unreadable = 0
     with open('bixi.csv', encoding='utf-8') as f:
@@ -726,7 +670,6 @@ if os.path.exists('bixi.csv'):
                 for i in sorted(set(SITE['bixiExceedsDays']) | set(exp_exceeds))
                 if SITE['bixiExceedsDays'].get(i) != exp_exceeds.get(i)), "—"))
 
-    # Fenêtre de 12 mois : bixi.csv recompté + années passées du cache (auditées par --profond)
     BA = SITE.get('bixiArr') or {}
     cache = {y: c for y, c in bixi_stats.load_arr_cache().items() if y != ly}
     for c in cache.values():
@@ -775,9 +718,6 @@ if os.path.exists('bixi.csv'):
               f"{got['stations']} ≠ {len(st)} ou {got['topStations'][:2]} ≠ {top[:2]}", quiet=True)
 summary("Cohérence des années BIXI, année en cours recomptée, trajets près des compteurs et BIXI par arrondissement", start)
 
-# ═════════════════════════════════════════════════════════════════════════════
-# 10. Audit profond (--profond) : années passées retéléchargées
-# ═════════════════════════════════════════════════════════════════════════════
 if PROFOND:
     print("\n=== 10. Audit profond : historique et BIXI des années passées ===")
     start = mark()
@@ -790,7 +730,7 @@ if PROFOND:
         if m:
             eco_urls[m.group(1)] = r['url']
     for y in sorted(CACHE['yearly']):
-        if y not in eco_urls or y in LIVE:      # années récentes : tous les compteurs, pas seulement le portail
+        if y not in eco_urls or y in LIVE:
             continue
         req = urllib.request.Request(eco_urls[y], headers={'User-Agent': 'Mozilla/5.0',
                                                            'Referer': 'https://donnees.montreal.ca/dataset/cyclistes'})
@@ -828,14 +768,12 @@ if PROFOND:
                 check(f"Historique {y} [{inst}] : mois", cm == dict(months), first_diff(cm, dict(months)), quiet=True)
     summary("Historique retéléchargé depuis le portail de la Ville", start)
 
-    # BIXI : années complètes (bixi_cache.json) recomptées depuis les ZIP officiels.
-    # BIXI_ANNEES=2024,2025 limite le téléchargement (plusieurs centaines de Mo par année).
     import tempfile
     import bixi_stats
     start = mark()
     wanted = os.environ.get('BIXI_ANNEES')
     wanted = set(wanted.split(',')) if wanted else None
-    urls = bixi_stats.find_zip_urls()      # découverte des liens seulement
+    urls = bixi_stats.find_zip_urls()
 
     def iter_csv(zf):
         for name in zf.namelist():
@@ -883,7 +821,6 @@ if PROFOND:
             check(f"BIXI {y} : trajets par jour", BY[y]['daily'] == exp, first_diff(BY[y]['daily'], exp))
     summary("Années BIXI passées recomptées depuis les ZIP officiels", start)
 
-# ── Résumé ───────────────────────────────────────────────────────────────────
 print("\n" + "=" * 60)
 if warnings:
     print(f"\033[93m{len(warnings)} avertissement(s) (méthode, non bloquants) :\033[0m")

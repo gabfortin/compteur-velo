@@ -1,8 +1,3 @@
-"""
-Tests unitaires du format de data/site.json (site_format.py).
-
-    python3 -m unittest test_site_format
-"""
 import unittest
 
 from site_format import decode_hour_runs, encode_hour_runs
@@ -34,12 +29,10 @@ class HourRunsTest(unittest.TestCase):
         self.assertEqual(self.roundtrip(labels), [['2028-02-28 23:00', 2], ['2028-02-29 23:00', 2]])
 
     def test_passage_heure_ete(self):
-        # 8 mars 2026 : 02:00 n'existe pas à Montréal (absent des données)
         labels = ['2026-03-08 00:00', '2026-03-08 01:00', '2026-03-08 03:00', '2026-03-08 04:00']
         self.assertEqual(self.roundtrip(labels), [['2026-03-08 00:00', 2], ['2026-03-08 03:00', 2]])
 
     def test_retour_heure_normale(self):
-        # 1er nov. 2026 : 01:00 se répète, mais les étiquettes sont dédoublonnées
         labels = ['2026-11-01 00:00', '2026-11-01 01:00', '2026-11-01 02:00']
         self.assertEqual(self.roundtrip(labels), [['2026-11-01 00:00', 3]])
 

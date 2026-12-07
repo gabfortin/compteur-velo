@@ -1,17 +1,3 @@
-"""
-Test de fumée de la page dans un vrai navigateur (Playwright + Chromium) :
-la page statique charge data/site.json, s'affiche sans erreur JavaScript,
-et chaque onglet s'ouvre.
-
-    pip install playwright && python3 -m playwright install chromium
-    python3 test_site.py
-
-Variables d'environnement facultatives :
-  CHROMIUM_PATH  exécutable Chromium à utiliser au lieu de celui de Playwright
-  CDN_DIR        dossier node_modules contenant chart.js, servi à la place
-                 du CDN (pour tester sans accès réseau ; la carte est dans
-                 assets/vendor/carte/, son fond OpenFreeMap reste bloqué)
-"""
 import functools
 import http.server
 import json
@@ -51,8 +37,6 @@ def start_server():
 
 
 def route_offline(page, cdn_dir):
-    """Bloque les hôtes externes (Chart.js et les polices sont servis par le
-    site lui-même, dans assets/vendor/ et fonts/)."""
 
     def handle(route):
         url = route.request.url
@@ -76,7 +60,6 @@ def main():
     with open(SITE_DATA_FILE, encoding='utf-8') as f:
         site = json.load(f)
     expected_labels = {inst: decode_hour_runs(c['hours']) for inst, c in site['allChartData'].items()}
-    # Les compteurs remplacés par un autre au même emplacement ne sont pas proposés
     successors = site.get('counterSuccessors', {})
     n_options = sum(1 for v in site['countersByArrondissement'].values() for c in v
                     if c['value'] not in successors)
@@ -126,7 +109,6 @@ def main():
             check(f"Onglet {button} affiché sans erreur",
                   page.locator(element).is_visible() and len(errors) == n_errors, errors[n_errors:][:2])
 
-        # Méthodologie : plus un onglet de nav, mais un popup ouvert depuis le lien du bas de page.
         n_errors = len(errors)
         page.click('#pied-methodo')
         page.wait_for_timeout(500)
