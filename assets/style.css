@@ -24,7 +24,7 @@
 * { box-sizing: border-box; }
 html { background: #eaf3ee; }
 body {
-    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;   /* IBM Plex Sans : fonts/plex-sans.css */
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-feature-settings: 'tnum';
     -webkit-font-smoothing: antialiased;
     background: transparent;
@@ -34,7 +34,6 @@ body {
     min-height: 100vh;
     position: relative;
 }
-/* Fond « mesh » : taches de couleur floues fixes derrière les surfaces vitrées */
 body::before {
     content: '';
     position: fixed;
@@ -77,7 +76,6 @@ body::after {
     from { opacity: 0; }
     to   { opacity: 1; }
 }
-/* Surface vitrée partagée */
 .container, .stat-card, .global-card, .global-section, #topbar,
 .source-card, #map-legend, #combineSection {
     -webkit-backdrop-filter: var(--blur);
@@ -93,7 +91,6 @@ body::after {
 .site-header img, .site-header .logo-accueil {
     box-shadow: 0 12px 32px -8px rgba(15,40,28,0.35), 0 0 0 1px rgba(255,255,255,0.8) !important;
 }
-/* Logo de la page d'accueil (SVG en ligne) : assez grand pour lire l'afficheur du compteur */
 .logo-accueil { display: block; width: 112px; height: 112px; margin: 0 auto 12px; border-radius: 25px; }
 @media (max-width: 767px) { .logo-accueil { width: 96px; height: 96px; border-radius: 21px; } }
 h1 {
@@ -114,7 +111,6 @@ h1 {
     line-height: 1.5;
 }
 .subtitle a { color: var(--accent-strong); text-decoration: underline; }
-/* Fraîcheur des données sous chaque grand titre : point vert, comme le style D */
 .freshness {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     margin: 10px 0 0; font-size: 13px; color: var(--muted);
@@ -262,7 +258,6 @@ p strong { color: var(--accent-strong); }
 .watermark p + p { margin-top: 6px; }
 .watermark a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
 .watermark a:hover { color: var(--accent-strong); }
-/* Boutons : pastilles vitrées, état actif en vert plein */
 .period-btn, .dir-btn, .hist-btn, .bixi-btn, .toggle-select, .combine-select, .hist-year-select {
     font-family: inherit;
     border: 1px solid var(--glass-border);
@@ -490,7 +485,6 @@ p strong { color: var(--accent-strong); }
     color: #991b1b;
 }
 #cityGapWarning a { color: inherit; text-decoration: underline; }
-/* Note neutre : compteur qui a pris la relève d'un autre au même emplacement */
 #predecessorNote {
     display: none;
     align-items: flex-start;
@@ -506,7 +500,6 @@ p strong { color: var(--accent-strong); }
 }
 #predecessorNote .warn-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
 #predecessorNote .pred-hist { display: block; margin-top: 4px; }
-/* Badge rouge : compteur signalé comme brisé par le fabricant */
 #brokenCounterWarning {
     display: none;
     align-items: flex-start;
@@ -699,7 +692,6 @@ p strong { color: var(--accent-strong); }
     .stat-value { font-size: 28px; }
     .stat-label { font-size: 11px; }
 }
-/* ── Historique ── */
 #hist-btns {
     display: none;
     gap: 6px;
@@ -759,7 +751,6 @@ p strong { color: var(--accent-strong); }
     gap: 6px;
     margin-bottom: 10px;
 }
-/* ── Topbar : barre flottante vitrée ── */
 #topbar {
     position: sticky;
     top: 10px;
@@ -778,9 +769,6 @@ p strong { color: var(--accent-strong); }
     animation: fadeDown 0.5s var(--ease) both;
 }
 #topbar-nav { display: flex; align-items: center; gap: 2px; }
-/* Marque de la barre : le nom apparaît au défilement (bloc commun titre-barre.css).
-   Sur ordinateur, grille à trois colonnes : le menu reste centré, que le nom
-   soit affiché ou non. Sur mobile, pas de place : pas de marque. */
 #topbar .brand {
     display: flex; align-items: baseline; padding: 0 10px 0 8px;
     white-space: nowrap; text-decoration: none;
@@ -811,7 +799,6 @@ p strong { color: var(--accent-strong); }
 }
 button.nav-link { background: none; border: none; cursor: pointer; font-family: inherit; }
 button.nav-link.active { background: #fff; }
-/* ── Popup Méthodologie ──────────────────────────────────────── */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -919,7 +906,6 @@ button.nav-link.active { background: #fff; }
 }
 #topbar-profile:hover { color: var(--text); background: rgba(255,255,255,0.6); }
 #topbar-profile:hover img { box-shadow: 0 0 0 2px var(--accent); }
-/* Seule la photo se voit ; « gabfortin.com » reste lu par les lecteurs d'écran (comme le style D). */
 #topbar-profile-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .nav-label-short { display: inline; }
 .nav-label-full  { display: none; }
@@ -933,7 +919,6 @@ button.nav-link.active { background: #fff; }
     box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 2px 8px rgba(15,40,28,0.15);
     transition: box-shadow 0.25s;
 }
-/* Icône Instagram : mobile seulement, et seulement si la largeur le permet */
 #topbar-profile-wrap { display: flex; align-items: center; gap: 8px; }
 #topbar-instagram {
     display: none;
@@ -947,7 +932,6 @@ button.nav-link.active { background: #fff; }
     transition: color 0.25s, background 0.25s;
 }
 #topbar-instagram:hover { color: var(--muted); background: rgba(255,255,255,0.6); }
-/* Couleurs du bouton « i » et de la modale « À propos » (bloc commun ci-dessous) */
 :root {
     --gf-info-1: #1DB860; --gf-info-2: #129a4c; --gf-info-trait: var(--accent-strong);
     --gf-info-fond: rgba(255,255,255,.96); --gf-info-bordure: var(--glass-border);
@@ -955,27 +939,16 @@ button.nav-link.active { background: #fff; }
     --gf-info-titre: var(--text); --gf-info-texte: var(--text-2); --gf-info-lien: var(--accent-strong);
 }
 @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --gf-info-fond: rgba(24,33,29,.97); } }
-/* Thème sombre forcé (futur bouton de thème : <html data-theme="dark">), mêmes règles que ci-dessus. */
  :root:where([data-theme="dark"]) { --gf-info-fond: rgba(24,33,29,.97); } 
 
-/* « Faire un don », « i » et photo : 8 px entre chacun, comme dans les sites du
-   style D (6 px sur téléphone pour tenir à 375 px). */
 @media (max-width: 760px) { #topbar-profile-wrap { gap: 6px; } }
 
-/* ── Bouton « i » + modale « À propos » ──────────────────────────────────────
-   Version sobre (novembre 2026), la même que sur les cartes
-   (MAP-DESIGN-SYSTEM.md) : cercle à contour de 1,5 px, fond transparent, sans
-   dégradé, ombre, pulsation ni grossissement ; teinte légère au survol.
-   Bloc identique dans tous les sites hors cartes ; seules les variables
-   --gf-info-* (définies juste au-dessus) changent d'un site à l'autre.
-   --gf-info-trait : couleur du contour et du « i » (repli : --gf-info-2) ;
-   la faire suivre le mode sombre. Script : apropos.js. */
 .gf-info-btn {
   position: relative;
   display: flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
   padding: 0;
-  border: 1.5px solid currentColor;   /* même épaisseur que « Me soutenir » (don.js) */
+  border: 1.5px solid currentColor;
   background: transparent;
   color: var(--gf-info-trait, var(--gf-info-2)); cursor: pointer;
   transition: background-color .2s ease;
@@ -1035,18 +1008,15 @@ button.nav-link.active { background: #fff; }
 @media print { .gf-info-btn, .gf-info-overlay { display: none !important; } }
 
 @media (min-width: 360px) and (max-width: 767px) {
-    #topbar-instagram { display: none; }  /* barre trop chargée sur mobile : Instagram est dans « À propos » */
+    #topbar-instagram { display: none; }
 }
 #topbar-profile-wrap, #nav-more-wrap { position: relative; }
-/* Barre du haut sur téléphone : trois onglets, pastille pétition, « i » et photo
-   doivent tenir sur une ligne à 375 px. */
 .nav-link { white-space: nowrap; }
 @media (max-width: 767px) {
     .nav-link { padding: 8px 10px; }
     #topbar-profile { padding: 2px; }
     #topbar-profile img { width: 30px; height: 30px; }
 }
-/* Menu « Plus » : mobile seulement (Vue Globale, Arrondissements et BIXI y sont regroupés) */
 #nav-more-menu {
     position: absolute;
     top: calc(100% + 8px);
@@ -1073,7 +1043,6 @@ button.nav-link.active { background: #fff; }
     .nav-label-short { display: none; }
     .nav-label-full  { display: inline; }
 }
-/* ── Vue globale ── */
 #global-page { max-width: 1200px; margin: 0 auto; padding: 0 12px 40px; }
 #global-cards { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 20px; }
 .global-card {
@@ -1154,7 +1123,6 @@ button.nav-link.active { background: #fff; }
 .net-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
 .net-val { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
 .net-label { font-size: 12px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
-/* ── Vélo d'hiver — thème glace ── */
 #hiver-page {
     max-width: 1200px; margin: 0 auto; padding: 0 12px 40px; position: relative;
     --accent: #0EA5D8;
@@ -1205,7 +1173,6 @@ button.nav-link.active { background: #fff; }
     .hiver-chart-row { flex-direction: row; }
     .net-grid-4 { grid-template-columns: repeat(4, 1fr); }
 }
-/* ── Vue Arrondissement ── */
 #arr-page { max-width: 1200px; margin: 0 auto; padding: 0 12px 40px; }
 #arr-page .global-section { margin-bottom: 20px; }
 #arr-picker { max-width: 420px; margin: 0 auto 20px; }
@@ -1219,7 +1186,6 @@ button.nav-link.active { background: #fff; }
 .arr-days-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .arr-weather { color: var(--muted); font-size: 12px; }
 .arr-note { font-size: 11px; color: #9ca3af; margin-top: 8px; line-height: 1.5; }
-/* Sous-section BIXI de la page Arrondissements (accent rouge de l'onglet BIXI) */
 .arr-subhead { margin: 36px 0 16px; padding-top: 24px; border-top: 1px solid var(--hairline); text-align: center; }
 .arr-subhead h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #B91C1C; }
 .arr-subhead p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
@@ -1242,7 +1208,6 @@ button.nav-link.active { background: #fff; }
 @media (min-width: 1024px) {
     .arr-days-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-/* ── BIXI — thème rouge ── */
 #bixi-page {
     max-width: 1200px; margin: 0 auto; padding: 0 12px 40px;
     --accent: #E1251B;
@@ -1287,10 +1252,6 @@ button.nav-link.active { background: #fff; }
     .bixi-chart { height: 300px; }
     .bixi-chart-row { flex-direction: row; }
 }
-/* Écran de chargement — visible pendant le téléchargement des données inline */
-/* Écran d'attente : mise en page et animation dans assets/chargement.css (base
-   commune) et assets/chargement-velo.css (scène) ; ici, seulement le fond. */
-/* Voile léger : la page d'accueil reste visible derrière, sous un flou gaussien doux */
 #loading-screen {
     z-index: 10000;
     --ch-voile: rgba(238,243,240,0.35);
@@ -1301,17 +1262,14 @@ button.nav-link.active { background: #fff; }
     transition: opacity 0.4s ease;
 }
 #loading-screen.done { opacity: 0; pointer-events: none; }
-/* Bouton « Me supporter » (don.js, commun) : même police que le reste du site */
 body .gf-don-btn { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
     body::before { animation: none; }
 }
-/* Repli si backdrop-filter non supporté : surfaces plus opaques */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :root { --glass: rgba(255,255,255,0.88); --glass-soft: rgba(255,255,255,0.7); }
     #topbar { background: rgba(255,255,255,0.94); }
 }
-/* ── Thème sombre : suit le réglage de l'appareil ── */
 .arr-type-fut    { background: rgba(29,184,96,0.12); color: #15803d; }
 .arr-type-boucle { background: rgba(139,92,246,0.12); color: #6d28d9; }
 @media (prefers-color-scheme: dark) {
@@ -1362,7 +1320,6 @@ body .gf-don-btn { font-family: inherit; }
         :where(:root:not([data-theme="light"])) .period-buttons { background: rgba(0,0,0,0.25); border-color: rgba(255,255,255,0.06); }
     }
     
-    /* Carte : tuiles assombries, contrôles vitrés sombres */
     
     :where(:root:not([data-theme="light"])) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6); }
     :where(:root:not([data-theme="light"])) .leaflet-container { background: #1a2420; }
@@ -1372,7 +1329,6 @@ body .gf-don-btn { font-family: inherit; }
     :where(:root:not([data-theme="light"])) .leaflet-control-attribution a { color: var(--text-2); }
     :where(:root:not([data-theme="light"])) #cyclosm-btn, :where(:root:not([data-theme="light"])) #map-legend { background: rgba(24,33,29,0.85); }
     
-    /* Avertissements et pastilles : teintes plus claires sur fond sombre */
     
     :where(:root:not([data-theme="light"])) #dataWarning, :where(:root:not([data-theme="light"])) #anomalyWarning, :where(:root:not([data-theme="light"])) #vfQualityWarning.vf-warn-lag, :where(:root:not([data-theme="light"])) #cityGapWarning, :where(:root:not([data-theme="light"])) .hiver-warn-row.lag { background: rgba(245,158,11,0.12); color: #fcd34d; }
     :where(:root:not([data-theme="light"])) #vfQualityWarning.vf-warn-stopped, :where(:root:not([data-theme="light"])) .hiver-warn-row.stopped { background: rgba(239,68,68,0.12); color: #fca5a5; }
@@ -1395,7 +1351,6 @@ body .gf-don-btn { font-family: inherit; }
     :where(:root:not([data-theme="light"])) .bixi-down { color: #f87171; }
     :where(:root:not([data-theme="light"])) .arr-subhead h2 { color: #f87171; }
     
-    /* Thèmes des pages Hiver et BIXI */
     
     :where(:root:not([data-theme="light"])) #hiver-page {
         --accent-strong: #38bdf8;
@@ -1418,7 +1373,6 @@ body .gf-don-btn { font-family: inherit; }
     :where(:root:not([data-theme="light"])) #nav-bixi.active { color: #f87171; }
     :where(:root:not([data-theme="light"])) #loading-screen { --ch-voile: rgba(8,12,10,0.4); }
 }
-/* Thème sombre forcé (futur bouton de thème : <html data-theme="dark">), mêmes règles que ci-dessus. */
     :root:where([data-theme="dark"]) {
         --accent-strong: #3ddc84;
         --accent-soft: rgba(29,184,96,0.18);
@@ -1466,7 +1420,6 @@ body .gf-don-btn { font-family: inherit; }
         :where(:root[data-theme="dark"]) .period-buttons { background: rgba(0,0,0,0.25); border-color: rgba(255,255,255,0.06); }
     }
     
-    /* Carte : tuiles assombries, contrôles vitrés sombres */
     
     :where(:root[data-theme="dark"]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6); }
     :where(:root[data-theme="dark"]) .leaflet-container { background: #1a2420; }
@@ -1476,7 +1429,6 @@ body .gf-don-btn { font-family: inherit; }
     :where(:root[data-theme="dark"]) .leaflet-control-attribution a { color: var(--text-2); }
     :where(:root[data-theme="dark"]) #cyclosm-btn, :where(:root[data-theme="dark"]) #map-legend { background: rgba(24,33,29,0.85); }
     
-    /* Avertissements et pastilles : teintes plus claires sur fond sombre */
     
     :where(:root[data-theme="dark"]) #dataWarning, :where(:root[data-theme="dark"]) #anomalyWarning, :where(:root[data-theme="dark"]) #vfQualityWarning.vf-warn-lag, :where(:root[data-theme="dark"]) #cityGapWarning, :where(:root[data-theme="dark"]) .hiver-warn-row.lag { background: rgba(245,158,11,0.12); color: #fcd34d; }
     :where(:root[data-theme="dark"]) #vfQualityWarning.vf-warn-stopped, :where(:root[data-theme="dark"]) .hiver-warn-row.stopped { background: rgba(239,68,68,0.12); color: #fca5a5; }
@@ -1499,7 +1451,6 @@ body .gf-don-btn { font-family: inherit; }
     :where(:root[data-theme="dark"]) .bixi-down { color: #f87171; }
     :where(:root[data-theme="dark"]) .arr-subhead h2 { color: #f87171; }
     
-    /* Thèmes des pages Hiver et BIXI */
     
     :where(:root[data-theme="dark"]) #hiver-page {
         --accent-strong: #38bdf8;
@@ -1527,21 +1478,12 @@ body .gf-don-btn { font-family: inherit; }
         :root:where(:not([data-theme="light"])) { --glass: rgba(24,33,29,0.94); --glass-soft: rgba(28,38,34,0.85); }
         :where(:root:not([data-theme="light"])) #topbar { background: rgba(18,26,23,0.96); }
     }
-/* Thème sombre forcé (futur bouton de thème : <html data-theme="dark">), mêmes règles que ci-dessus. */
         :root:where([data-theme="dark"]) { --glass: rgba(24,33,29,0.94); --glass-soft: rgba(28,38,34,0.85); }
         :where(:root[data-theme="dark"]) #topbar { background: rgba(18,26,23,0.96); }
     
 
 }
 
-/* ── Titre dans la barre : apparaît quand le grand titre sort de l'écran ─────
-   js/titre-barre.js pose .titre-en-vue sur la barre tant que le grand titre
-   est visible, puis .titre-anime après le chargement (barre et titre : voir
-   le script). Seul le texte disparaît :
-   l'icône reste en haut à gauche. Sans JS, le titre reste
-   simplement affiché dans la barre. Entrée : dévoilement de gauche à droite,
-   flou → net, léger mouvement vers le haut ; puis le trait vert se dessine
-   dessous, en écho à celui du grand titre. */
 .brand-texte {
   display: inline-block;
   position: relative;
@@ -1570,7 +1512,6 @@ body .gf-don-btn { font-family: inherit; }
   opacity: 0;
   visibility: hidden;
 }
-/* En sortie : tout repart en même temps, et visibility attend la fin. */
 .titre-anime.titre-en-vue .brand-texte {
   transition:
     clip-path .35s ease-in,

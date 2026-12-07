@@ -162,6 +162,8 @@ si un service externe est ajouté.
 - Données © Ville de Montréal (CC BY 4.0) et BIXI
 - Fond de carte : [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org), données © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) ; CyclOSM
 
+Repères dans le code : [`CODE.md`](CODE.md) (le code publié n'a pas de commentaires ; les fichiers communs sont expliqués dans `outils/communs/CODE.md`).
+
 ## Auteur
 
 Développé par [Gabriel Fortin](https://gabfortin.com).

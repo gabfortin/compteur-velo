@@ -1,12 +1,8 @@
-// Démarrage de la page : charge data/site.json (généré chaque jour par
-// genMap.py), construit les parties de la page qui dépendent des données
-// (listes de compteurs, blocs de graphiques, pied de page), puis charge
-// assets/app.js, qui lit les données dans window.SITE_DATA.
 (function () {
     function showError(message) {
         const ld = document.getElementById('loading-screen');
         if (!ld) return;
-        ld.classList.add('ch-erreur');          // l'animation s'arrête, le message reste
+        ld.classList.add('ch-erreur');
         const titre = ld.querySelector('.loading-title');
         if (titre) titre.textContent = 'Données indisponibles';
         const sub = ld.querySelector('.loading-sub');
@@ -21,22 +17,18 @@
         const byArr = data.countersByArrondissement;
         const arrNames = Object.keys(byArr);
 
-        // Liste des compteurs (ordinateur) : un groupe par arrondissement
         const desktop = document.getElementById('counterSelectDesktop');
         arrNames.forEach(name => {
             const group = document.createElement('optgroup');
             group.label = name;
-            // Sans les compteurs remplacés par un autre au même emplacement (genMap.py)
             byArr[name].filter(c => !(data.counterSuccessors || {})[c.value])
                 .forEach(c => group.appendChild(new Option(c.label, c.value)));
             desktop.appendChild(group);
         });
 
-        // Liste des arrondissements (mobile)
         const arrSelect = document.getElementById('arrondissementSelect');
         arrNames.forEach(name => arrSelect.appendChild(new Option(name, name)));
 
-        // Un bloc (titre + canevas) par compteur, à la suite de #noDataMsg
         const typeUrl = 'https://donnees.montreal.ca/dataset/cyclistes';
         const html = data.counters.map(([id, location]) => {
             const isBoucle = id.startsWith('vf-');
@@ -49,8 +41,6 @@
         }).join('');
         document.getElementById('noDataMsg').insertAdjacentHTML('afterend', html);
 
-        // Fraîcheur des données sous chaque grand titre (DESIGN-PAGES.md, point vert).
-        // generatedAt est en UTC (« AAAA-MM-JJ à HH:MM ») : affiché à l'heure de Montréal.
         const m = /^(\d{4})-(\d{2})-(\d{2}) à (\d{2}):(\d{2})$/.exec(data.generatedAt || '');
         const quand = m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : null;
         const texteDate = quand
@@ -66,10 +56,6 @@
         afficheurLogo(data.globalStats && data.globalStats.yesterday);
     }
 
-    // Afficheur du logo (#logo-accueil) : total des passages d'hier, tous les compteurs. C'est le chiffre de
-    // la carte « Hier » de la Vue globale (globalStats.yesterday, calculé par genMap.py et vérifié par
-    // test_sources.py). Une case par chiffre, comme l'afficheur de l'écran d'attente ; les chiffres roulent
-    // jusqu'au total quand l'écran d'attente s'en va (pas d'animation si l'appareil demande moins de mouvement).
     function afficheurLogo(hier) {
         const logo = document.getElementById('logo-accueil');
         const g = document.getElementById('logo-compteur');
@@ -107,7 +93,6 @@
             };
             requestAnimationFrame(pas);
         };
-        // Attendre la fin de l'écran d'attente (retiré par app.js), sinon l'animation se jouerait dessous
         const ecran = document.getElementById('loading-screen');
         if (!ecran) { rouler(); return; }
         let parti = false;
@@ -115,7 +100,7 @@
         const obs = new MutationObserver(() => { if (!document.getElementById('loading-screen') || ecran.classList.contains('ch-sortie')) go(); });
         obs.observe(document.body, { childList: true });
         obs.observe(ecran, { attributes: true, attributeFilter: ['class'] });
-        setTimeout(go, 20000);   // même repli que l'écran d'attente
+        setTimeout(go, 20000);
     }
 
     const domReady = new Promise(resolve => {
@@ -123,8 +108,6 @@
         else resolve();
     });
 
-    // no-cache : le navigateur revalide le fichier à chaque visite (réponse 304
-    // si rien n'a changé) pour toujours afficher les données du jour.
     const dataReady = fetch('data/site.json', { cache: 'no-cache' }).then(r => {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();

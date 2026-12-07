@@ -1,8 +1,3 @@
-// Bouton « i » + modale « À propos » (DESIGN-PAGES.md). Fichier identique dans
-// tous les sites hors cartes. Attend #gfInfoBtn, #gfInfoOverlay et #gfInfoClose.
-// - [data-copie-de="id"] dans la modale : reçoit le texte de l'élément #id
-//   (ex. la date de mise à jour du pied de page) à chaque ouverture.
-// - [data-ferme-apropos] : lien interne (ex. #methodologie) qui ferme la modale.
 (function () {
   function init() {
     var btn = document.getElementById('gfInfoBtn');

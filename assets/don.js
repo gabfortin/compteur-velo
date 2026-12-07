@@ -1,16 +1,3 @@
-// Bouton « Me soutenir » (don) dans la barre du haut (DESIGN-PAGES.md, « Bouton
-// Me soutenir »). Fichier identique dans tous les sites publics de Gabriel,
-// sauf les projets faits en collaboration (carte-au, avantapres, locataire).
-//
-// Le lien est défini ICI seulement : pour le changer, modifier LIEN_DON dans
-// outils/communs/don.js, puis lancer outils/recopier_communs.py --appliquer.
-//
-// Chargé juste après le bouton « i », sans defer : le bouton est inséré avant
-// le premier affichage, donc la barre ne bouge pas au chargement.
-//   <button class="gf-info-btn" id="gfInfoBtn" …>…</button>
-//   <script src="js/don.js"></script>
-// Le bouton est placé juste avant le « i ». Un autre point d'ancrage se
-// précise sur la balise : <script src="…/don.js" data-avant="#autre"></script>
 (function () {
   var LIEN_DON = "https://gabfortin.com/don/";
 
@@ -21,11 +8,6 @@
   if (!document.getElementById("gf-don-style")) {
     var style = document.createElement("style");
     style.id = "gf-don-style";
-    // Comme le bouton « Faire un don » de gabfortin.com (.nav-don) : pilule à
-    // contour de 1,5 px, texte de la couleur du texte de la barre, cœur et
-    // contour à la couleur du site, fond très pâle au survol ; sans dégradé,
-    // ombre ni grossissement. Couleur : --gf-info-trait (pages) ou --brand-ink
-    // (cartes), qui suivent le mode sombre ; police : celle du site.
     var TRAIT = "var(--gf-info-trait,var(--brand-ink,var(--gf-info-2,#1a9455)))";
     style.textContent =
       ".gf-don-btn{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;" +
@@ -57,10 +39,6 @@
     '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>' +
     '<span class="gf-don-texte">Me soutenir</span>' +
     '<span class="gf-don-sr"> (s’ouvre dans un nouvel onglet)</span>';
-  // Clic compté dans GoatCounter comme un événement « clic-don/<hôte> » (le
-  // panneau admin en fait le total par site ; annoncé dans la page de
-  // confidentialité). Rien n'est envoyé si GoatCounter n'est pas chargé
-  // (bloqueur de contenu, serveur local) : le lien s'ouvre quand même.
   lien.addEventListener("click", function () {
     var gc = window.goatcounter;
     if (gc && typeof gc.count === "function") {

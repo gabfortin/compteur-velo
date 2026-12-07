@@ -1,8 +1,4 @@
-/* carte.css — styles du composant de carte commun (outils/communs/carte/carte.js), après maplibre-gl.css.
-   Fenêtres, infobulles et contrôles gardent les classes et la structure de Leaflet, pour que le CSS des sites
-   (ex. .leaflet-popup-content-wrapper) s'applique sans changement. Règles reprises de Leaflet 1.9.4 :
-   Copyright (c) 2010-2023, Volodymyr Agafonkin ; Copyright (c) 2010-2011, CloudMade.
-   Licence BSD à 2 clauses (https://github.com/Leaflet/Leaflet/blob/main/LICENSE). */
+/* Règles reprises de Leaflet 1.9.4 : Copyright (c) 2010-2023, Volodymyr Agafonkin ; Copyright (c) 2010-2011, CloudMade. Licence BSD à 2 clauses (https://github.com/Leaflet/Leaflet/blob/main/LICENSE). */
 .leaflet-tooltip-pane {z-index: 650; }
 .leaflet-popup-pane {z-index: 700; }
 .leaflet-top,
@@ -74,7 +70,6 @@
 .leaflet-tooltip-left:before {right: 0; margin-right: -12px; border-left-color: #fff; }
 .leaflet-tooltip-right:before {left: 0; margin-left: -12px; border-right-color: #fff; }
 
-/* --- Leaflet : choix de calques, icônes, échelle --- */
 .leaflet-control-layers { box-shadow: 0 1px 5px rgba(0,0,0,0.4); background: #fff; border-radius: 5px; }
 .leaflet-control-layers-toggle { width: 36px; height: 36px; display: block; background: center / 20px no-repeat
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5z'/%3E%3Cpath d='m2 13 10 5 10-5'/%3E%3C/svg%3E"); }
@@ -88,12 +83,9 @@
 .leaflet-div-icon { background: #fff; border: 1px solid #666; }
 .leaflet-control-scale-line { border: 2px solid #777; border-top: none; line-height: 1.1; padding: 2px 5px 1px; white-space: nowrap; box-sizing: border-box; background: rgba(255, 255, 255, 0.8); text-shadow: 1px 1px #fff; }
 
-/* --- Propre au composant (MapLibre) --- */
 .leaflet-container { overflow: hidden; }
-/* Volets de Leaflet : éléments HTML posés sur la carte, pour les couches sur mesure (L.Layer.extend) ; les tracés sont dans le canevas */
 .carte-volets, .carte-volets > .leaflet-pane { position: absolute; inset: 0; pointer-events: none; }
 .carte-volets { z-index: 2; }
-/* Marqueurs : conteneur placé par MapLibre, icône placée comme dans Leaflet (marges selon iconAnchor) */
 .carte-marqueur { line-height: 0; }
 .carte-marqueur > .leaflet-marker-icon { display: block; position: relative; line-height: normal; }
 .carte-marqueur > .leaflet-marker-shadow { position: absolute; }
@@ -104,7 +96,6 @@
 .leaflet-popup { cursor: auto; }
 .leaflet-tooltip { pointer-events: none; }
 .leaflet-tooltip.leaflet-interactive { pointer-events: auto; }
-/* Crédit du fond : complet ; sur une carte étroite (.carte-etroite, moins de 600 px), « ⓘ © OpenStreetMap », complet au clic */
 .leaflet-control-attribution .attr-bouton { display: none; }
 .carte-etroite .leaflet-control-attribution .attr-bouton { display: inline-grid; place-items: center; width: 16px; height: 16px; margin: 0 4px 0 -2px; padding: 0;
   border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font: italic 700 11px/1 Georgia, serif; cursor: pointer; vertical-align: -3px; }

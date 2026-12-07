@@ -1,19 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   Polices hébergées sur le site : Inter (variable, 100 à 900) et Poppins
-   (600, 700). Remplace Google Fonts : aucune requête vers un tiers, donc
-   rien à déclarer dans la page de confidentialité pour les polices.
-
-   Modèle unique : ~/Developer/outils/communs/polices/polices.css. Copier ce
-   fichier DANS le dossier des polices du site (fonts/), à côté des .woff2 :
-   les url() sont relatives à ce fichier. Ne pas modifier la copie d'un site :
-   changer le modèle, puis python3 ~/Developer/outils/recopier_communs.py --appliquer
-
-   Utilisation : <link rel="stylesheet" href="fonts/polices.css"> avant les
-   feuilles du site (ou @import url("../fonts/polices.css") en tête d'une
-   feuille). Le navigateur ne télécharge une police que si la page s'en sert.
-   Licences : OFL-Inter.txt, OFL-Poppins.txt.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 @font-face {
   font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 100 900;
   src: url('inter-latin-ext.woff2') format('woff2');

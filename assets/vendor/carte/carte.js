@@ -1,46 +1,20 @@
-/* carte.js — composant de carte commun à tous les projets de ~/Developer (modèle : outils/communs/carte/).
-   Une API compatible avec Leaflet 1.9 (objet global L : L.map, L.polyline, L.geoJSON, L.marker, L.popup…),
-   dessinée par MapLibre GL 5 (maplibre-gl.js, à charger avant ce fichier) sur le fond vectoriel OpenFreeMap
-   (style Positron, ou Dark en mode sombre). Remplace Leaflet et les tuiles de tile.openstreetmap.org, qui
-   répondaient parfois « 403 Access blocked » (novembre 2026). Guide : ~/Developer/MAP-DESIGN-SYSTEM.md.
-
-   Chargement, dans cet ordre (balises link puis script classiques, sans type="module") :
-     feuilles de style vendor/carte/maplibre-gl.css, puis vendor/carte/carte.css ;
-     scripts vendor/carte/maplibre-gl.js, puis vendor/carte/carte.js, puis le code de la page.
-   Réglage facultatif, avant carte.js : window.CARTE = { fond: 'auto' | 'clair' | 'sombre' } (défaut : auto, selon
-   le mode du système ou data-theme sur <html>, suivi en direct), ou l'option { fond } de L.map() ; map.setFond('clair').
-
-   Fonctionnement :
-   - chaque volet (« pane » de Leaflet : overlayPane, markerPane…, ou createPane) a une source GeoJSON et cinq
-     couches MapLibre (surfaces, traits, pointillés, cercles, symboles), empilées selon le z-index du volet ;
-     couleur, épaisseur, opacité, pointillés sont propres à chaque élément ; l'ordre d'ajout est l'ordre de dessin ;
-   - marqueurs, fenêtres (popups), infobulles : éléments HTML placés par maplibregl.Marker, avec les classes et la
-     structure de Leaflet (carte.css), pour que le CSS des sites s'y applique tel quel ;
-   - clics et survol des tracés : queryRenderedFeatures autour du pointeur (tolérance de 8 px, 12 au doigt) ;
-   - zoom : compté comme Leaflet (MapLibre, en tuiles de 512 px, compte un niveau de moins) ;
-   - un tracé n'a pas d'élément HTML (getElement() rend null) : pour le clavier, prévoir une liste à côté.
-   Pas pris en charge : édition de tracés par Leaflet.draw/Editable, autres projections que Web Mercator. */
 (function () {
   'use strict';
   const ml = window.maplibregl;
   if (!ml) throw new Error('carte.js : maplibre-gl.js doit être chargé avant');
 
-  const ECART_ZOOM = 1;                       // zoom Leaflet = zoom MapLibre + 1
+  const ECART_ZOOM = 1;
   const RAYON_TERRE = 6371000;
   const REGLAGE = window.CARTE || {};
   const TACTILE = matchMedia('(pointer: coarse)').matches;
   const STYLES = { clair: 'https://tiles.openfreemap.org/styles/positron', sombre: 'https://tiles.openfreemap.org/styles/dark' };
-  // Crédit du fond (obligatoire) ; sur une carte étroite (moins de 600 px), « ⓘ © OpenStreetMap » qui s'ouvre au clic
   const ATTRIBUTION = '<button type="button" class="attr-bouton" aria-label="Crédits de la carte" title="Crédits de la carte" aria-expanded="false">i</button>' +
     '<span class="attr-plein"><a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a> | ' +
     '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © ' +
     '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> </span>© ' +
     '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-  // Fonds dont OpenFreeMap tient lieu (mêmes données OpenStreetMap ; CARTO light_all/dark_all = Positron/Dark,
-  // qui exigent maintenant une clé) : ignorés
   const TUILES_OSM = /(^|\/\/|\.)(tile\.openstreetmap\.(org|fr)|openstreetmap\.fr\/osmfr|tile\.osm\.org|basemaps\.cartocdn\.com)/;
 
-  // ---------- Utilitaires et classes (comme L.Util, L.Class) ----------
   let derniereId = 0;
   const stamp = o => o._leaflet_id || (o._leaflet_id = ++derniereId);
   const extend = (dest, ...srcs) => { for (const s of srcs) if (s) for (const k in s) dest[k] = s[k]; return dest; };
@@ -83,7 +57,6 @@
     for (const hooks of chaine) for (const h of hooks) h.call(this);
   };
 
-  // ---------- Coordonnées ----------
   function LatLng(lat, lng, alt) { this.lat = +lat; this.lng = +lng; if (alt !== undefined) this.alt = +alt; }
   LatLng.prototype = {
     distanceTo(o) {
@@ -165,7 +138,6 @@
   LatLngBounds.prototype.constructor = LatLngBounds;
   const latLngBounds = (a, b) => a instanceof LatLngBounds ? a : new LatLngBounds(a, b);
   function Bounds(a, b) { this.min = point(a); this.max = point(b || a); }
-  // Projection Web Mercator (pixels de Leaflet : 256 × 2^zoom)
   const projeter = (ll, z) => { const s = 256 * Math.pow(2, z), p = latLng(ll), y = Math.log(Math.tan(Math.PI / 4 + Math.max(-85.0511, Math.min(85.0511, p.lat)) * Math.PI / 360));
     return new Point((p.lng + 180) / 360 * s, (1 - y / Math.PI) / 2 * s); };
   const deprojeter = (pt, z) => { const s = 256 * Math.pow(2, z), p = point(pt);
@@ -174,7 +146,6 @@
     latLngToPoint: (ll, z) => projeter(ll, z), pointToLatLng: (p, z) => deprojeter(p, z), scale: z => 256 * Math.pow(2, z), zoom: s => Math.log(s / 256) / Math.LN2 } };
   CRS.EPSG900913 = CRS.EPSG3857; CRS.Earth = { R: RAYON_TERRE, distance: CRS.EPSG3857.distance };
 
-  // ---------- Événements ----------
   const Events = {
     on(types, fn, ctx) {
       if (typeof types === 'object') { for (const t in types) this.on(t, types[t], fn); return this; }
@@ -206,18 +177,15 @@
   Events.addEventListener = Events.on; Events.removeEventListener = Events.off; Events.fireEvent = Events.fire; Events.clearAllEventListeners = function () { return this.off(); };
   const Evented = Class.extend(Events);
 
-  // ---------- Couches ----------
   const Layer = Evented.extend({
     options: { pane: 'overlayPane', attribution: null, bubblingMouseEvents: true },
     addTo(carte) { carte.addLayer(this); return this; },
     remove() { if (this._map) this._map.removeLayer(this); return this; },
     removeFrom(c) { if (c) c.removeLayer(this); return this; },
     getPane(nom) { return this._map ? this._map.getPane(nom || this.options.pane) : null; },
-    // Couche sur mesure (L.Layer.extend({ onAdd, onRemove })) : onAdd reçoit la carte, ses volets sont des éléments HTML
     _ajouter(carte) { if (this.onAdd) this.onAdd(carte); },
     _retirer(carte) { if (this.onRemove) this.onRemove(carte); },
     getAttribution() { return this.options.attribution; },
-    // Fenêtres et infobulles liées (contenu : texte HTML, élément, ou fonction(couche))
     bindPopup(contenu, options) {
       if (contenu instanceof Popup) { this._popup = contenu; contenu._source = this; }
       else { this._popup = new Popup(options, this); this._popup.setContent(contenu); }
@@ -266,7 +234,6 @@
     _parentAvecCarte() { return (this._parents ? [...this._parents] : []).find(p => p._map || p._parentAvecCarte()); },
     _popupDuParent() { for (const p of this._parents || []) { const x = p._popup || p._popupDuParent(); if (x) return x; } return null; },
     _tooltipDuParent() { for (const p of this._parents || []) { const x = p._tooltip || p._tooltipDuParent(); if (x) return x; } return null; },
-    // Après ajout : fire('add'), infobulle permanente
     _apresAjout() {
       const t = this._tooltip || this._tooltipDuParent();
       if (t && t.options.permanent) this.openTooltip();
@@ -274,7 +241,6 @@
     }
   });
 
-  // Tracés (polyline, polygon, circleMarker, circle) : entités GeoJSON du volet
   const Path = Layer.extend({
     options: { stroke: true, color: '#3388ff', weight: 3, opacity: 1, lineCap: 'round', lineJoin: 'round', dashArray: null,
       fill: false, fillColor: null, fillOpacity: 0.2, interactive: true, bubblingMouseEvents: true },
@@ -316,7 +282,6 @@
   });
   const Polygon = Polyline.extend({
     options: { fill: true },
-    // Anneaux : [anneau] ou [[anneau, trou…], …] (multipolygone)
     _polygones() {
       const l = this._latlngs;
       if (!l.length) return [];
@@ -352,7 +317,6 @@
     },
     toGeoJSON() { return { type: 'Feature', properties: (this.feature && this.feature.properties) || {}, geometry: { type: 'Point', coordinates: [this._latlng.lng, this._latlng.lat] } }; }
   });
-  // Cercle en mètres : polygone de 64 côtés
   const Circle = Polygon.extend({
     initialize(ll, options, o2) {
       if (typeof options === 'number') options = extend({}, o2, { radius: options });
@@ -374,7 +338,6 @@
     toGeoJSON() { return { type: 'Feature', properties: (this.feature && this.feature.properties) || {}, geometry: { type: 'Point', coordinates: [this._latlng.lng, this._latlng.lat] } }; }
   });
 
-  // Icônes (L.Icon, L.DivIcon, L.Icon.Default) : createIcon() rend l'élément, placé comme dans Leaflet
   const Icon = Class.extend({
     options: { popupAnchor: [0, 0], tooltipAnchor: [0, 0], className: '' },
     initialize(options) { setOptions(this, options); },
@@ -405,7 +368,6 @@
       return div;
     }
   });
-  // Icône par défaut : épingle bleue (SVG), comme celle de Leaflet
   const EPINGLE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="41" viewBox="0 0 25 41"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.9 12.5 41 12.5 41S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0z" fill="#2a81cb" stroke="#1d5f99"/><circle cx="12.5" cy="12.5" r="5" fill="#fff"/></svg>');
   Icon.Default = Icon.extend({ options: { iconUrl: EPINGLE, iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], tooltipAnchor: [16, -28] } });
   Icon.Default.imagePath = '';
@@ -437,7 +399,7 @@
       if (o.opacity !== 1) el.style.opacity = o.opacity;
       this._el = el;
       this._majZ();
-      const conteneur = document.createElement('div');   // MapLibre déplace ce conteneur ; l'icône garde ses marges
+      const conteneur = document.createElement('div');
       conteneur.className = 'carte-marqueur';
       conteneur.appendChild(el);
       const ombre = this.getIcon().createShadow && this.getIcon().createShadow();
@@ -467,7 +429,6 @@
     _ancreBulle() { return this._latlng; }
   });
 
-  // Image posée sur la carte : adresse (image MapLibre) ou canevas
   const ImageOverlay = Layer.extend({
     options: { opacity: 1, interactive: false },
     initialize(source, bounds, options) { setOptions(this, options); this._source = source; this._bornes = latLngBounds(bounds); },
@@ -482,7 +443,6 @@
     _coins() { const b = this._bornes; return [[b.getWest(), b.getNorth()], [b.getEast(), b.getNorth()], [b.getEast(), b.getSouth()], [b.getWest(), b.getSouth()]]; }
   });
 
-  // Tuiles matricielles (autres que celles d'OpenStreetMap, remplacées par le fond OpenFreeMap)
   const TileLayer = Layer.extend({
     options: { opacity: 1, subdomains: 'abc', maxZoom: 18, minZoom: 0, attribution: null, tileSize: 256, pane: 'tilePane' },
     initialize(url, options) { setOptions(this, options); this._url = url; this._osm = TUILES_OSM.test(url); },
@@ -499,7 +459,6 @@
     }
   });
 
-  // Groupes
   const LayerGroup = Layer.extend({
     initialize(couches, options) { setOptions(this, options); this._couches = new Map(); if (couches) for (const c of couches) this.addLayer(c); },
     addLayer(c) {
@@ -536,7 +495,6 @@
     bringToBack() { return this.invoke('bringToBack'); },
     getBounds() { const b = new LatLngBounds(); for (const c of this._couches.values()) if (c.getBounds) b.extend(c.getBounds()); else if (c.getLatLng) b.extend(c.getLatLng()); return b; }
   });
-  // GeoJSON : une couche par entité (layer.feature), options style / pointToLayer / onEachFeature / filter
   const GeoJSON = FeatureGroup.extend({
     initialize(data, options) { setOptions(this, options); this._couches = new Map(); if (data) this.addData(data); },
     addData(d) {
@@ -582,7 +540,6 @@
     }
   };
 
-  // Flèches le long d'un tracé (comme L.polylineDecorator + L.Symbol.arrowHead) : symboles MapLibre
   const Decorator = Layer.extend({
     initialize(chemins, options) { setOptions(this, options); this._chemins = [].concat(chemins); this._motifs = this.options.patterns || []; },
     setPatterns(m) { this._motifs = m; if (this._map) this._map._planifier(this._volet()); return this; },
@@ -622,7 +579,6 @@
   const Symbol_ = { arrowHead: o => ({ type: 'arrowHead', options: extend({ pixelSize: 10, polygon: true, headAngle: 60 }, o) }),
     dash: o => ({ type: 'dash', options: o || {} }), marker: o => ({ type: 'marker', options: o || {} }) };
 
-  // ---------- Fenêtre (popup) et infobulle (tooltip), structure HTML de Leaflet ----------
   const Popup = Layer.extend({
     options: { pane: 'popupPane', offset: [0, 7], maxWidth: 300, minWidth: 50, maxHeight: null, autoPan: true, autoPanPadding: [5, 5],
       keepInView: false, closeButton: true, autoClose: true, closeOnClick: undefined, closeOnEscapeKey: true, className: '' },
@@ -754,7 +710,6 @@
     }
   });
 
-  // ---------- Contrôles (structure et classes de Leaflet) ----------
   const Control = Class.extend({
     options: { position: 'topright' },
     initialize(options) { setOptions(this, options); },
@@ -800,7 +755,7 @@
       if (window.ResizeObserver) new ResizeObserver(etroite).observe(carte._el); etroite();
       return el;
     },
-    setPrefix() { return this; },   // le préfixe « Leaflet » n'existe plus ; le crédit du fond est toujours affiché
+    setPrefix() { return this; },
     addAttribution(t) { (this._ajouts = this._ajouts || []).push(t); this._maj(); return this; },
     removeAttribution(t) { this._ajouts = (this._ajouts || []).filter(x => x !== t); this._maj(); return this; },
     _maj() { if (this._el) this._el.innerHTML = ATTRIBUTION + (this._ajouts.length ? '<span class="attr-plein"> | ' + this._ajouts.join(', ') + '</span>' : ''); }
@@ -866,7 +821,6 @@
   control.layers = (b, c, o) => new ControlLayers(b, c, o); control.scale = o => new ControlScale(o);
   Control.Zoom = ControlZoom; Control.Attribution = ControlAttribution; Control.Layers = ControlLayers; Control.Scale = ControlScale;
 
-  // ---------- Carte ----------
   const EVENEMENTS_GL = { zoomend: 'zoomend', zoomstart: 'zoomstart', zoom: 'zoom', moveend: 'moveend', movestart: 'movestart', move: 'move',
     resize: 'resize', dragstart: 'dragstart', drag: 'drag', dragend: 'dragend' };
   const COINS = { topleft: 'leaflet-top leaflet-left', topright: 'leaflet-top leaflet-right', bottomleft: 'leaflet-bottom leaflet-left', bottomright: 'leaflet-bottom leaflet-right' };
@@ -883,11 +837,10 @@
       if (!el) throw new Error('Conteneur de carte introuvable');
       if (el._leaflet_id) throw new Error('Conteneur de carte déjà utilisé');
       stamp(el);
-      el._carte = this;   // pour les tests et la console : document.getElementById('map')._carte
+      el._carte = this;
       el.classList.add('leaflet-container', 'leaflet-touch');
       if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
       const fondVoulu = o.fond || REGLAGE.fond || 'auto', sombre = matchMedia('(prefers-color-scheme: dark)');
-      // Mode « auto » : data-theme="dark" | "light" sur <html> (bouton du site) l'emporte sur le réglage du système
       const fondAuto = () => { const t = document.documentElement.dataset.theme; return t === 'dark' ? 'sombre' : t === 'light' ? 'clair' : sombre.matches ? 'sombre' : 'clair'; };
       const fond = fondVoulu === 'auto' ? fondAuto() : fondVoulu;
       this._fond = fond;
@@ -921,7 +874,6 @@
       this._attente = [];
       this._gl.on('load', () => { this._devenirPret(); this.fire('load'); this._loaded = true; });
       if (fondVoulu === 'auto') {
-        // Suit le mode du système et le bouton du site, même après le chargement
         const suivre = () => this.setFond(fondAuto());
         sombre.addEventListener('change', suivre);
         new MutationObserver(suivre).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -946,8 +898,6 @@
       if (o.zoomControl) { this.zoomControl = new ControlZoom(); this.zoomControl.addTo(this); }
       this.attributionControl = new ControlAttribution();
       if (o.attributionControl !== false) this.attributionControl.addTo(this);
-      // L'attribution est obligatoire (OpenFreeMap, OpenMapTiles, OpenStreetMap) : ajoutée même si attributionControl est faux,
-      // sauf si la page en ajoute une elle-même (control.attribution)
       else setTimeout(() => { if (!this._el.querySelector('.leaflet-control-attribution')) this.attributionControl.addTo(this); });
       if (o.center && o.zoom !== undefined) this._vue = true;
     },
@@ -956,7 +906,6 @@
         if (EVENEMENTS_GL[t] && !(this._ponts || (this._ponts = new Set())).has(t)) { this._ponts.add(t); this._gl.on(EVENEMENTS_GL[t], e => this.fire(t, { originalEvent: e.originalEvent })); }
       }
     },
-    // --- volets ---
     createPane(nom, conteneur) {
       let v = this._volets.get(nom);
       if (v) return v.el;
@@ -973,7 +922,6 @@
     getCanvasContainer() { return this._gl.getCanvasContainer(); },
     _z(nom) { const v = this._volets.get(nom); if (!v) return 400; const z = parseInt(v.el.style.zIndex, 10); return isNaN(z) ? 400 : z; },
     _volet(nom) { if (!this._volets.has(nom)) this.createPane(nom); return this._volets.get(nom); },
-    // --- couches ---
     addLayer(c) {
       if (c instanceof Popup) return this.openPopup(c);
       if (c._map === this) return this;
@@ -1006,7 +954,6 @@
         if (t._map !== this || t._couche) return;
         const id = 'tuiles-' + stamp(t);
         this._gl.addSource(id, { type: 'raster', tiles: t._tuiles(), tileSize: t.options.tileSize || 256, maxzoom: Math.min(t.options.maxNativeZoom || t.options.maxZoom || 18, 22) });
-        // Au-dessus de tout le fond vectoriel (noms de rues compris : une carte matricielle a les siens), sous les tracés de la page
         const premiere = (this._gl.getStyle().layers.find(l => /^(v-|img-)/.test(l.id)) || {}).id;
         this._gl.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': t.options.opacity } }, premiere);
         t._couche = id; this._rangs = null;
@@ -1066,7 +1013,6 @@
       for (const f of this._attente.splice(0)) f();
       this._appliquer();
     },
-    // Change le fond ('clair' | 'sombre') en gardant les tracés, images et tuiles de la page (sources et couches v-, img-, tuiles-)
     setFond(fond) {
       if (!STYLES[fond] || fond === this._fond) return this;
       const el = this._gl.getContainer();
@@ -1082,7 +1028,7 @@
           layers: [...apres.layers, ...avant.layers.filter(c => aNous(c.id))]
         }
       });
-      this._gl.once('style.load', () => this._devenirPret());   // les icônes (flèches) reviennent par styleimagemissing
+      this._gl.once('style.load', () => this._devenirPret());
       return this;
     },
     getFond() { return this._fond; },
@@ -1110,7 +1056,6 @@
       this._gl.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': im.options.opacity, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } }, avant);
       im._couche = id; this._rangs = null;
     },
-    // Image de flèche (L.Symbol.arrowHead) dessinée au besoin
     _imageFleche(couleur, taille, epaisseur, plein, opacite) {
       const id = 'fleche|' + [couleur, taille, epaisseur, plein ? 1 : 0, opacite].join('|');
       if (!this._images.has(id)) this._images.set(id, { couleur, taille, epaisseur, plein, opacite });
@@ -1119,7 +1064,6 @@
     _imageManquante(id) {
       const f = this._images.get(id);
       if (this._gl.hasImage(id)) return;
-      // Image absente du style du fond (ex. « wood-pattern » du style sombre) : pixel transparent, sans avertissement
       if (!f) { this._gl.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }); return; }
       const dpr = 2, s = Math.ceil((f.taille * 2 + f.epaisseur * 2) * dpr), c = document.createElement('canvas');
       c.width = c.height = s;
@@ -1130,7 +1074,6 @@
       if (f.plein) { x.closePath(); x.fillStyle = f.couleur; x.fill(); } else { x.strokeStyle = f.couleur; x.lineWidth = f.epaisseur; x.stroke(); }
       this._gl.addImage(id, x.getImageData(0, 0, s, s), { pixelRatio: dpr });
     },
-    // --- clics et survol ---
     _rangCouches() { return this._rangs || (this._rangs = new Map(this._gl.getStyle().layers.map((l, i) => [l.id, i]))); },
     _objetSous(pt) {
       if (!this._pret) return null;
@@ -1217,7 +1160,6 @@
       if (this._bulle && this._bulle._map && !this._bulle.options.permanent) this.removeLayer(this._bulle);
       this._bulle = null; this._bulleObjet = null;
     },
-    // --- fenêtres ---
     openPopup(p, ll, options) {
       if (!(p instanceof Popup)) { const c = p; p = new Popup(options); p.setContent(c); p.setLatLng(ll); }
       else if (ll) p.setLatLng(ll);
@@ -1235,7 +1177,6 @@
     },
     openTooltip(t, ll) { if (!(t instanceof Tooltip)) { const c = t; t = new Tooltip(); t.setContent(c); } if (ll) t.setLatLng(ll); this.addLayer(t); return this; },
     closeTooltip(t) { if (t) this.removeLayer(t); return this; },
-    // --- vue (zoom compté comme Leaflet) ---
     getZoom() { return this._gl.getZoom() + ECART_ZOOM; },
     getMinZoom() { return this._gl.getMinZoom() + ECART_ZOOM; },
     getMaxZoom() { return this._gl.getMaxZoom() + ECART_ZOOM; },
@@ -1262,7 +1203,6 @@
     panInside(ll) { if (!this.getBounds().contains(ll)) this.panTo(ll); return this; },
     flyTo(ll, z, o) { const p = latLng(ll); this._vue = true; this._gl.flyTo({ center: [p.lng, p.lat], zoom: (z === undefined ? this.getZoom() : z) - ECART_ZOOM, duration: o && o.duration ? o.duration * 1000 : 1200 }); return this; },
     flyToBounds(b, o) { return this.fitBounds(b, extend({}, o, { _vol: true })); },
-    // Options de Leaflet : padding, paddingTopLeft, paddingBottomRight ([x, y]), maxZoom, animate
     getBoundsZoom(b, inside, pad) {
       const bb = latLngBounds(b), s = this.getSize().subtract(point(pad || [0, 0]));
       const a = projeter(bb.getNorthWest(), 0), c = projeter(bb.getSouthEast(), 0);
@@ -1280,7 +1220,6 @@
       let z = this.getBoundsZoom(bb, false, [pad.left + pad.right, pad.top + pad.bottom]);
       if (o.maxZoom !== undefined) z = Math.min(z, o.maxZoom);
       z = Math.max(z, this.getMinZoom());
-      // Centre : milieu des bornes, décalé au milieu de la zone utile (sans le rembourrage), au zoom retenu
       const a = projeter(bb.getNorthWest(), z), d = projeter(bb.getSouthEast(), z);
       const p = new Point((a.x + d.x) / 2 - (pad.left - pad.right) / 2, (a.y + d.y) / 2 - (pad.top - pad.bottom) / 2);
       const c = deprojeter(p, z);
@@ -1314,7 +1253,6 @@
     getRenderer() { return {}; }
   });
 
-  // ---------- DomUtil, DomEvent, Browser ----------
   const DomUtil = {
     get: id => typeof id === 'string' ? document.getElementById(id) : id,
     create(tag, cls, parent) { const el = document.createElement(tag); if (cls) el.className = cls; if (parent) parent.appendChild(el); return el; },
@@ -1350,7 +1288,6 @@
     ie: false, edge: false, webkit: /webkit/i.test(navigator.userAgent), gecko: /gecko\//i.test(navigator.userAgent), any3d: true, mac: /mac/i.test(navigator.platform) };
   const LineUtil = { isFlat: ll => !Array.isArray(ll[0]) || (typeof ll[0][0] !== 'object' && typeof ll[0][0] !== 'undefined') };
 
-  // ---------- Espace de noms L ----------
   const fabrique = C => (...a) => new C(...a);
   const L = {
     version: '1.9.4-carte (MapLibre ' + (ml.getVersion ? ml.getVersion() : '') + ')',
@@ -1363,7 +1300,7 @@
     circle: fabrique(Circle), marker: fabrique(Marker), icon: fabrique(Icon), divIcon: fabrique(DivIcon), imageOverlay: fabrique(ImageOverlay),
     tileLayer: fabrique(TileLayer), layerGroup: fabrique(LayerGroup), featureGroup: fabrique(FeatureGroup),
     geoJSON: fabrique(GeoJSON), geoJson: fabrique(GeoJSON), popup: fabrique(Popup), tooltip: fabrique(Tooltip), control,
-    canvas: o => extend({}, o), svg: o => extend({}, o),     // « rendus » de Leaflet : sans effet, MapLibre dessine tout
+    canvas: o => extend({}, o), svg: o => extend({}, o),
     polylineDecorator: fabrique(Decorator), PolylineDecorator: Decorator, Symbol: Symbol_,
     DomUtil, DomEvent, Browser, LineUtil, noConflict() { return L; }
   };

@@ -1,12 +1,7 @@
-// Compteurs Vélo Montréal — logique de la page.
-//
-// Ce fichier est statique : il n'est plus généré par genMap.py. Les données
-// (data/site.json) sont chargées par assets/boot.js, qui les expose dans
-// window.SITE_DATA puis charge ce script.
 
-const allChartData = {};   // horaire, HOURLY_DAYS derniers jours
-const allDailyData = {};   // totaux journaliers, fenêtre complète
-const hourProfile  = {};   // {période: [24 totaux par heure]} pour périodes > HOURLY_DAYS
+const allChartData = {};
+const allDailyData = {};
+const hourProfile  = {};
 const markers = {};
 let map;
 const chartData = {};
@@ -15,14 +10,8 @@ const countersByArrondissement = {};
 let specificDate = null;
 let combinedInstance = null;
 let currentView = 'main';
-// Désactivé jusqu'à ce que la restauration initiale depuis l'URL soit réglée,
-// pour que la sélection du compteur par défaut n'écrase pas un lien partagé.
 let hashSyncEnabled = false;
 
-
-// ── Données (data/site.json) ─────────────────────────────────────────────────
-// Les étiquettes horaires sont stockées en plages d'heures consécutives
-// ([première étiquette, nombre d'heures]) pour alléger le fichier.
 function expandHourRuns(runs) {
     const pad = n => String(n).padStart(2, '0');
     const labels = [];
@@ -49,20 +38,10 @@ const counterLocations = SITE_DATA.counterLocations;
 const gappyCounters = new Set(SITE_DATA.gappyCounters);
 const anomalyDays = SITE_DATA.anomalyDays;
 const vfDataQuality = SITE_DATA.vfDataQuality;
-// Compteurs remplacés par un nouvel identifiant au même emplacement ({ancien: nouveau},
-// calculé par genMap.py). L'ancien reste dans les données (statistiques par
-// arrondissement, liens partagés) mais n'apparaît plus sur la carte ni dans les
-// listes de choix : son marqueur rouge cachait le nouveau compteur, actif.
 const counterSuccessors = SITE_DATA.counterSuccessors || {};
 const counterPredecessors = {};
 Object.entries(counterSuccessors).forEach(([o, n]) => { (counterPredecessors[n] = counterPredecessors[n] || []).push(o); });
-// Compteurs proposés dans les listes de choix d'un arrondissement
 const pickerCounters = arr => (countersByArrondissement[arr] || []).filter(c => !counterSuccessors[c.value]);
-// Coupure de financement municipal (printemps 2026) : la Ville a cessé de financer
-// le traitement des données Éco-Compteur, et certains compteurs n'ont transmis aucune
-// donnée valide pendant plusieurs semaines (reprise début mai 2026). Plages vérifiées
-// compteur par compteur à partir des données journalières (trou commençant entre
-// janvier et avril 2026, avec reprise en mai 2026) — ne touche pas tout le réseau.
 const CITY_FUNDING_GAP_SOURCE = {
     label: '24 Heures, 1 avril 2026',
     url: 'https://www.24heures.ca/2026/04/01/le-comptage-velo-est-suspendu-a-montreal-faute-de-financement',
@@ -75,9 +54,6 @@ const CITY_FUNDING_GAP = {
     'vf-100055268': ['2026-03-20', '2026-05-05'],
     'vf-300046833': ['2026-03-20', '2026-05-05'],
 };
-// Compteurs signalés comme brisés par le fabricant (Éco-Compteur) : leurs données ne
-// sont pas fiables et l'achalandage réel est probablement plus élevé que celui affiché.
-// Information transmise directement par Éco-Compteur (pas une source publique).
 const COMPTEUR_BRISE = new Set(['vf-100007390']);
 const weatherData = SITE_DATA.weatherData;
 const bixiNearby = SITE_DATA.bixiNearby;
@@ -87,7 +63,6 @@ const historicalYearlyTotals = SITE_DATA.historicalYearlyTotals;
 const historicalYearlyCounters = SITE_DATA.historicalYearlyCounters;
 const counterHistoricalData = SITE_DATA.counterHistoricalData;
 const globalStats = SITE_DATA.globalStats;
-
 
 function themeColor(color) { return color; }
 
@@ -120,14 +95,9 @@ function maxDateStr(instance) {
 }
 
 function buildFilteredData(instance, days) {
-    // Au-delà de HOURLY_DAYS, seules les données journalières existent
-    // (la vue timeline est alors désactivée).
     if (days > HOURLY_DAYS) return buildDailyData(instance, days);
     const allLabels = allChartData[instance].labels;
     const allDatasets = allChartData[instance].datasets;
-    // Ancrer la fenêtre sur la date max propre à ce compteur,
-    // pour éviter qu'un écart de fraîcheur entre sources (ex. det- vs vf-)
-    // ne décale la fenêtre vers une période sans données.
     const instMax = getMaxDate(allLabels) || globalMaxDate;
 
     let indices;
@@ -140,8 +110,6 @@ function buildFilteredData(instance, days) {
         indices = allLabels.map((l, i) => parseLabel(l) >= cutoffDate ? i : -1).filter(i => i >= 0);
     }
 
-    // Pour la vue 7 jours, générer la grille horaire complète et remplir
-    // les heures manquantes avec null (les jours sans données apparaissent comme des gaps)
     if (days === 7 && instMax) {
         const cutoff = new Date(instMax.getFullYear(), instMax.getMonth(), instMax.getDate() - 6);
         cutoff.setHours(0, 0, 0, 0);
@@ -216,8 +184,6 @@ function buildDailyData(instance, days) {
     indices.forEach(i => { daySet[allLabels[i].slice(0, 10)] = true; });
     let dayList = Object.keys(daySet).sort();
 
-    // Pour la vue 7 jours, générer tous les jours du calendrier
-    // (les jours sans données apparaissent comme des barres à 0, potentiellement en rouge)
     if (days === 7 && instMax) {
         const fullRange = [];
         const end = new Date(instMax.getFullYear(), instMax.getMonth(), instMax.getDate());
@@ -264,7 +230,6 @@ function buildDailyData(instance, days) {
     };
 }
 
-// Jours avec des données parmi les `days` derniers jours du compteur
 function daysWithData(instance, days) {
     const instMax = getMaxDate(allChartData[instance].labels) || globalMaxDate;
     if (!instMax) return [];
@@ -355,13 +320,10 @@ function updateStats(instance) {
         labels = chartData[instance].labels;
         datasets = chartData[instance].datasets;
     }
-    // Combine all directions
     const combined = labels.map((_, i) =>
         datasets.reduce((sum, ds) => sum + (ds.data[i] || 0), 0)
     );
     const total = combined.reduce((a, b) => a + b, 0);
-    // Moyenne sur les jours où le compteur a transmis : la vue 7 jours complète les
-    // heures manquantes par des zéros pour le graphique, qui ne doivent pas compter.
     let uniqueDays;
     if (currentPeriod > 0) {
         const days = new Set(daysWithData(instance, currentPeriod));
@@ -373,7 +335,6 @@ function updateStats(instance) {
     const avg = uniqueDays > 0 ? Math.round(total / uniqueDays) : 0;
     const hourTotals = {};
     if (currentPeriod > HOURLY_DAYS) {
-        // Données journalières seulement : profil horaire précalculé
         [instance, combinedInstance].filter(Boolean).forEach(inst => {
             const prof = hourProfile[inst] && hourProfile[inst][currentPeriod];
             if (prof) prof.forEach((v, h) => {
@@ -394,7 +355,6 @@ function updateStats(instance) {
     statsRow.style.display = 'grid';
     animateCount(document.getElementById('statTotal'), total);
     animateCount(document.getElementById('statAvg'), avg);
-    // Typographie française : « 8 h » (espace insécable), chaque moyenne à côté de son heure.
     const fmtHeure = p => parseInt(p[0], 10) + '\u00a0h';
     const fmtAvg = p => fmtHeure(p) + ' (≈\u00a0' + Math.round(p[1] / uniqueDays).toLocaleString('fr-CA') + '/h)';
     if (peak1) {
@@ -447,8 +407,6 @@ function createChart(id) {
                 rawData.datasets[0].backgroundColor = gradient;
             }
 
-            // ── Visualisation des données manquantes ──
-            // Désactivé en mode combiné (les anomalies n'appartiennent qu'au compteur principal)
             const anomalies = (!combinedInstance && typeof anomalyDays !== 'undefined' && anomalyDays[id]) || {};
             const missingDaySet = new Set(
                 Object.entries(anomalies).filter(([, v]) => v.total === 0).map(([d]) => d)
@@ -482,9 +440,6 @@ function createChart(id) {
                 }
             } : null;
 
-            // ── Coupure de financement municipal (printemps 2026) ──
-            // Compteur concerné et plage connues (voir CITY_FUNDING_GAP) : on grise la
-            // période même si elle n'a pas été détectée comme anomalie statistique.
             const fundingGap = !combinedInstance && CITY_FUNDING_GAP[id];
             const fundingGapPlugin = fundingGap ? {
                 id: 'fundingGapViz',
@@ -523,7 +478,6 @@ function createChart(id) {
                 }
             } : null;
 
-            // Barres fantômes (vue par jour) — dataset réel pour que le hover fonctionne
             if (!combinedInstance && isDaily && missingDaySet.size) {
                 const missingVals = data.labels.map(lbl => { const a = anomalies[lbl]; return (a && a.total === 0) ? a.expected : null; });
                 if (missingVals.some(v => v !== null)) {
@@ -536,15 +490,12 @@ function createChart(id) {
                 }
             }
 
-            // Vue horaire sur plusieurs jours : une étiquette par jour (à minuit)
-            // et une ligne sans points, plus lisible ; les points restent au survol.
             const hourlyMulti = !isDaily && currentPeriod !== 0
                 && data.labels.length > 0 && data.labels[0].length > 10;
             if (hourlyMulti) {
                 data.datasets.forEach(ds => { if (ds.type !== 'bar') ds.pointRadius = 0; });
             }
 
-            // Points rouges sur les jours suspects (vue dans le temps)
             if (!isDaily && missingDaySet.size) {
                 data.datasets.forEach(ds => {
                     if (!Array.isArray(ds.data)) return;
@@ -622,7 +573,6 @@ function createChart(id) {
                                 autoSkip: !hourlyMulti,
                                 callback: function(value) {
                                     const label = this.getLabelForValue(value);
-                                    // null masque l'étiquette et sa ligne de grille
                                     if (hourlyMulti && label.slice(11, 13) !== '00') return null;
                                     if (isDaily) {
                                         const d = new Date(label + 'T12:00:00');
@@ -772,8 +722,6 @@ function updateVfQualityWarning(instance) {
     el.style.display = 'flex';
 }
 
-// Fiche d'un compteur qui a pris la relève d'un autre au même emplacement : on le
-// signale, avec les totaux annuels de l'ancien (séries gardées séparées, non additionnées).
 function updatePredecessorNote(instance) {
     const el = document.getElementById('predecessorNote');
     const olds = instance && counterPredecessors[instance];
@@ -826,7 +774,6 @@ function updateBrokenCounterWarning(instance) {
 }
 
 function selectCounter(instance) {
-    // Reset combine state on counter switch
     combinedInstance = null;
     document.getElementById('btnClearCombine').style.display = 'none';
     const nearbyCount = instance ? populateCombineSelect(instance) : 0;
@@ -868,8 +815,6 @@ function selectCounter(instance) {
     }
     if (typeof markers !== 'undefined') updateMapSelection(instance);
 
-    // ── Lien partagé ── tant qu'on est sur l'onglet Compteurs, l'ancre de l'URL
-    // suit le compteur affiché (voir aussi le bouton #btnShareCounter).
     if (hashSyncEnabled && currentView === 'main') {
         const curHash = (location.hash || '').replace(/^#/, '');
         if (instance) {
@@ -1005,31 +950,24 @@ function filterDataByPeriod(days) {
     }
 }
 
-// Paires exclues du dropdown "Combiner avec" : capteurs non-complémentaires
-// (rues différentes, doublons, Eco-Display, etc.). Déclaré avant l'IIFE
-// ci-dessous, qui sélectionne le compteur par défaut et appelle selectCounter()
-// -> populateCombineSelect(), lequel référence cette constante.
 const EXCLUDED_COMBINE_PAIRS = new Set([
-    // ── 0–200 m ──
-    'vf-100060991|vf-100060992',  // Avenue Westmount + Avenue Lansdowne — rues différentes
-    'vf-100052600|vf-100061409',  // Rachel 3 (Angus) + Rachel/Angus — probable doublon
-    'vf-100034805|vf-100041114',  // Gouin/Lajeunesse + Eco-Display Parc Stanley
-    'vf-100011747|vf-100047030',  // Saint-Antoine/St-Urbain + Viger/St-Urbain — intersections ≠
-    'det-00385-01|det-00421-01',  // Canadiens&Peel + René-Lévesque&Peel — points ≠ sur Peel
-    // 'vf-300014995|vf-300014996' — REV St-Denis Duluth/Rachel : paire valide
-    'vf-100003032|vf-300034853',  // Berri1 + Ontario&Savoie — rues différentes
-    'det-00467-01|vf-100011747',  // Viger&St-Urbain + Saint-Antoine/St-Urbain — intersections ≠
-    // ── 200–300 m ──
-    'det-00967-13|det-00970-01',  // Boucherville&Notre-Dame + Notre-Dame&Curatteau — points ≠
-    'det-00789-01|vf-100055268',  // Bourbonnière&Sherbrooke + Rachel/PieIX — rues différentes
-    'det-00268-02|vf-300021685',  // L-H-LaFontaine&Perras Est + A25/Gouin — rues différentes
-    'det-00268-03|vf-300021685',  // L-H-LaFontaine&Perras Ouest + A25/Gouin — rues différentes
-    'vf-100012218|vf-100052603',  // Boyer/Rosemont + Piste des Carrières — voies différentes
-    'det-00385-01|det-00402-02',  // Canadiens&Peel + Peel&Saint-Antoine — points ≠ sur Peel
-    'det-00399-01|det-00402-01',  // Notre-Dame&Peel Sud + Peel&Saint-Antoine Nord — intersections ≠
-    'det-00399-02|det-00402-01',  // Notre-Dame&Peel Nord + Peel&Saint-Antoine Nord — intersections ≠
-    'vf-100012217|vf-300014996',  // Rachel/HôteldeVille + REV St-Denis/Rachel — intersections ≠
-    'det-01364-01|det-01725-01',  // Charlevoix&Wellington + Gaétan-Laberge&A-15 — rues différentes
+    'vf-100060991|vf-100060992',
+    'vf-100052600|vf-100061409',
+    'vf-100034805|vf-100041114',
+    'vf-100011747|vf-100047030',
+    'det-00385-01|det-00421-01',
+    'vf-100003032|vf-300034853',
+    'det-00467-01|vf-100011747',
+    'det-00967-13|det-00970-01',
+    'det-00789-01|vf-100055268',
+    'det-00268-02|vf-300021685',
+    'det-00268-03|vf-300021685',
+    'vf-100012218|vf-100052603',
+    'det-00385-01|det-00402-02',
+    'det-00399-01|det-00402-01',
+    'det-00399-02|det-00402-01',
+    'vf-100012217|vf-300014996',
+    'det-01364-01|det-01725-01',
 ]);
 
 (function() {
@@ -1038,18 +976,11 @@ const EXCLUDED_COMBINE_PAIRS = new Set([
 
     let defaultCounter = 'vf-300046833';
     try {
-        // Un compteur n'est éligible que si son arrondissement se résout
-        // correctement dans countersByArrondissement (sinon le remplissage du
-        // menu mobile plus bas échoue) — ex. vu après coup, ce qui causait un
-        // échec de chargement aléatoire selon le compteur tiré au hasard.
         const arrOk = id => {
             const arr = counterLocations[id] && counterLocations[id].arrondissement;
             return !!arr && Array.isArray(countersByArrondissement[arr])
                 && pickerCounters(arr).some(c => c.value === id);
         };
-        // Compteur affiché par défaut au chargement : choisi au hasard parmi la
-        // moitié des compteurs admissibles (actifs, sans problème récent) qui ont
-        // le plus de passages, pour éviter de tomber sur un compteur peu fréquenté.
         const healthyCounters = Object.keys(counterLocations).filter(id =>
             counterLocations[id].type === 'boucle' && vfGroup(id) === 'A' && !gappyCounters.has(id)
             && !COMPTEUR_BRISE.has(id) && arrOk(id));
@@ -1070,10 +1001,8 @@ const EXCLUDED_COMBINE_PAIRS = new Set([
     const defaultArr = counterLocations[defaultCounter]?.arrondissement
         || arrondissements[0];
 
-    // Desktop
     document.getElementById('counterSelectDesktop').value = defaultCounter;
 
-    // Mobile
     const arrSelect = document.getElementById('arrondissementSelect');
     arrSelect.value = defaultArr;
     const mobileSelect = document.getElementById('counterSelectMobile');
@@ -1120,7 +1049,6 @@ document.getElementById('specificDatePicker').addEventListener('change', functio
     }
 });
 
-// ── Combiner deux compteurs ──
 function pairKey(a, b) { return [a, b].sort().join('|'); }
 
 function haversineM(lat1, lng1, lat2, lng2) {
@@ -1135,7 +1063,7 @@ function populateCombineSelect(instance) {
     sel.innerHTML = '<option value="">— Choisir un compteur —</option>';
     const loc = counterLocations[instance];
     if (!loc) return 0;
-    const MAX_DIST = 300; // mètres
+    const MAX_DIST = 300;
     const nearby = Object.entries(counterLocations)
         .filter(([id, l]) => id !== instance
             && haversineM(loc.lat, loc.lng, l.lat, l.lng) <= MAX_DIST
@@ -1174,13 +1102,12 @@ document.getElementById('btnClearCombine').addEventListener('click', function() 
     }
 });
 
-// ── Carte Leaflet ──
 const COLOR_DEFAULT       = '#1DB860';
 const COLOR_SELECTED      = '#29ABE2';
 const COLOR_GAPPY         = '#F59E0B';
 const COLOR_BOUCLE        = '#8B5CF6';
-const COLOR_BOUCLE_LAG    = '#F59E0B';   // Groupe B – délai de publication
-const COLOR_BOUCLE_STOPPED = '#EF4444';  // Groupe C – compteur inactif
+const COLOR_BOUCLE_LAG    = '#F59E0B';
+const COLOR_BOUCLE_STOPPED = '#EF4444';
 
 function vfGroup(instance) {
     return (typeof vfDataQuality !== 'undefined' && vfDataQuality[instance])
@@ -1189,9 +1116,9 @@ function vfGroup(instance) {
 
 function markerStyle(selected, gappy, type, group) {
     let base;
-    if      (group === 'C') base = COLOR_BOUCLE_STOPPED;  // rouge
-    else if (group === 'B') base = COLOR_BOUCLE_LAG;      // orange
-    else                    base = COLOR_DEFAULT;           // vert
+    if      (group === 'C') base = COLOR_BOUCLE_STOPPED;
+    else if (group === 'B') base = COLOR_BOUCLE_LAG;
+    else                    base = COLOR_DEFAULT;
     return { radius: 9, fillColor: selected ? COLOR_SELECTED : base, color: '#fff', weight: 2, fillOpacity: 0.92 };
 }
 
@@ -1227,7 +1154,7 @@ setTimeout(() => {
         document.getElementById('cyclosm-btn').classList.toggle('active', cyclOsmActive);
     });
     Object.entries(counterLocations).forEach(([instance, loc]) => {
-        if (counterSuccessors[instance]) return;  // caché sous le marqueur du nouveau compteur
+        if (counterSuccessors[instance]) return;
         const gappy = gappyCounters.has(instance);
         const grp = vfGroup(instance);
         const typeIcon = loc.type === 'boucle' ? '⬡ ' : '📍 ';
@@ -1247,10 +1174,8 @@ setTimeout(() => {
 }, 0);
 
 function setCounterFromMap(instance) {
-    // Mettre à jour le dropdown desktop
     document.getElementById('counterSelectDesktop').value = instance;
 
-    // Mettre à jour les dropdowns mobile
     const arr = counterLocations[instance].arrondissement;
     const arrSelect = document.getElementById('arrondissementSelect');
     arrSelect.value = arr;
@@ -1270,20 +1195,15 @@ function setCounterFromMap(instance) {
     map.panTo([counterLocations[instance].lat, counterLocations[instance].lng]);
 }
 
-// ── Toggle vue Compteurs / Méthodologie ──────────────────────────────
-// ── Vue globale ──────────────────────────────────────────────────────
 function goToCounter(id) {
     if (!id) return;
     showView('main');
     setTimeout(() => setCounterFromMap(id), 0);
 }
 
-// Type de capteur : photo/vidéo (det-) ou au sol (vf-), mêmes couleurs que les badges
 const isPhotoVideo = inst => inst.startsWith('det-');
-// Capteurs au sol en gris (comme leur badge) : plus de mauve sur le site.
 const TYPE_COLORS = { boucle: ['rgba(100,116,110,0.62)', '#55635c'], fut: ['rgba(29,184,96,0.75)', '#1DB860'] };
 const TYPE_LEGEND = { display: true, position: 'bottom', labels: { boxWidth: 12, boxHeight: 12, color: '#555', font: { size: 11 } } };
-// Série d'un graphique empilé ; `partial` éclaircit les barres de la période en cours
 function typeDataset(label, data, colors, partial) {
     const light = c => c.replace(/[\d.]+\)$/, '0.4)');
     return {
@@ -1334,7 +1254,6 @@ function renderGlobalPage() {
         '</div>';
     }).join('');
 
-    // ── Classement arrondissements ──
     const maxVol = s.arr_rank && s.arr_rank.length ? s.arr_rank[0].vol : 1;
     document.getElementById('global-arr').innerHTML =
         '<div class="global-section-title">Top arrondissements <span style="font-size:13px;font-weight:400;color:#9ca3af;">— 7 derniers jours</span></div>' +
@@ -1346,7 +1265,6 @@ function renderGlobalPage() {
             '</div>'
         ).join('');
 
-    // ── Statut du réseau ──
     const n = s.net_status || {};
     document.getElementById('global-net').innerHTML =
         '<div class="global-section-title">Statut du réseau</div>' +
@@ -1357,11 +1275,8 @@ function renderGlobalPage() {
         '</div>' +
         '<p style="font-size:11px;color:#9ca3af;margin-top:14px;text-align:center;">' + (n.total || 0) + ' compteurs au total</p>';
 
-    // ── Graphique évolution annuelle ──
     if (typeof historicalYearlyTotals !== 'undefined' && !charts['__global_yearly__']) {
         const years  = Object.keys(historicalYearlyTotals).map(Number).sort();
-        // Part des capteurs photo/vidéo dans les années tirées des données récentes ; les
-        // totaux des années antérieures (fichiers du portail) ne comptent que les capteurs au sol
         const liveYears = new Set((SITE_DATA.historicalLiveYears || []).map(String));
         const fut = {};
         Object.entries(counterHistoricalData).forEach(([inst, ys]) => {
@@ -1437,7 +1352,6 @@ function renderGlobalPage() {
     }
 }
 
-// ── Vélo d'hiver ──────────────────────────────────────────────────────
 const WINTER_MONTHS_SET = new Set([12, 1, 2, 3]);
 const DOW_LABELS_FR = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const HIVER_CAT_COLORS = { doux: '#38BDF8', pluie: '#2563EB', froid: '#8B5CF6', neige: '#06B6D4' };
@@ -1478,9 +1392,6 @@ function winterSeasonLabel(dateStr) {
         : (y - 1) + '–' + String(y % 100).padStart(2, '0');
 }
 
-// Saison retenue pour les statistiques d'hiver : la plus récente terminée (à défaut,
-// celle en cours). La fenêtre de 12 mois peut contenir deux hivers (ex. en décembre) :
-// on ne les additionne jamais.
 let _hiverSeason;
 function hiverSeason() {
     if (_hiverSeason !== undefined) return _hiverSeason;
@@ -1570,8 +1481,6 @@ function computeHistoricalWinterTrend() {
             });
         });
     });
-    // La saison des cartes vient des données quotidiennes (tous les compteurs, décembre
-    // compris) : l'historique ne contient pas les capteurs photo/vidéo avant l'année en cours.
     if (shown) {
         Object.keys(counterLocations).forEach(inst => {
             Object.entries(dailyTotalsFor(inst)).forEach(([date, v]) => {
@@ -1624,7 +1533,6 @@ function renderHiverFacts() {
     const fmt = n => (n || 0).toLocaleString('fr-CA');
     const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
     const pctSnowRidden = stats.snowDaysTotal ? Math.round(stats.snowDaysRidden / stats.snowDaysTotal * 100) : 0;
-    // Saison « AAAA–AA » : décembre AAAA à mars AAAA+1 ; on signale une couverture partielle
     const y0 = stats.season ? parseInt(stats.season.slice(0, 4), 10) : null;
     const fmtShort = d => new Date(d + 'T00:00:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' });
     const partial = stats.firstDate && (stats.firstDate > y0 + '-12-01' || stats.lastDate < (y0 + 1) + '-03-31');
@@ -1640,7 +1548,6 @@ function renderHiverFacts() {
         },
         {
             title: "Jour le plus froid pédalé", date: stats.coldestRidden ? fmtDate(stats.coldestRidden.date) : '—',
-            // Minimum de la journée (souvent la nuit) : étiqueté, avec le maximum pour contexte
             total: stats.coldestRidden ? stats.coldestRidden.tmin.toFixed(1) + "°C<span class='global-card-unit'>min</span>" : '—',
             sub: stats.coldestRidden && stats.coldestRidden.tmax != null
                 ? '(max ' + stats.coldestRidden.tmax.toFixed(1) + '°C ce jour-là)' : 'minimum ce jour',
@@ -1877,8 +1784,6 @@ function renderHiverDowCharts(instance) {
 
     renderHiverWeatherBreakdown(stats);
     renderHiverRecords(stats, instance);
-    // L'avertissement par compteur porte sur la disponibilité des données, pas sur le
-    // sous-ensemble de jours choisi : toujours basé sur la semaine complète.
     renderHiverCounterWarning(instance, hiverWeekdaysOnly ? computeWinterStats(dailyMap) : stats);
 }
 
@@ -1895,7 +1800,6 @@ function renderHiverPage() {
     renderHiverBixiSection();
 }
 
-// ── BIXI l'hiver (introduit en 2023) ────────────────────────────────────
 function computeBixiWinterSeasons() {
     const seasons = {};
     if (typeof bixiYearly === 'undefined') return seasons;
@@ -1920,8 +1824,6 @@ function renderHiverBixiCards(seasons) {
         return;
     }
     const last = keys[keys.length - 1];
-    // Saisons antérieures au service hivernal (quelques trajets isolés) : exclues
-    // de la moyenne, sinon ces mois quasi vides la tirent vers le bas.
     const maxSeason = Math.max(...keys.map(k => seasons[k]));
     const servedKeys = keys.filter(k => seasons[k] >= maxSeason * 0.01);
     const served = new Set(servedKeys);
@@ -2004,7 +1906,6 @@ function renderHiverBixiSection() {
     renderHiverBixiChart(seasons);
 }
 
-// ── Vue Arrondissement ───────────────────────────────────────────────
 const ARR_TYPE_LABEL = { fut: "Capteur photo/vidéo", boucle: "Capteur au sol" };
 let arrMap = null, arrLayer = null, arrReady = false;
 
@@ -2014,7 +1915,6 @@ function arrNames() {
         .sort((a, b) => a.localeCompare(b, "fr"));
 }
 
-// Total quotidien d'un compteur (null si aucune direction n'a de donnée)
 function arrCounterDaily(inst) {
     const d = allDailyData[inst], out = {};
     d.labels.forEach((date, i) => {
@@ -2035,8 +1935,6 @@ function arrStats(arr) {
     });
     const dates = [...new Set(ids.flatMap(id => Object.keys(per[id])))].sort();
     const shift = (d, k) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
-    // Un compteur est attendu un jour donné s'il a transmis dans les 7 jours avant ou après
-    // (les compteurs retirés l'hiver ne rendent donc pas tous les jours d'hiver incomplets)
     const expected = (id, d) => {
         for (let k = 1; k <= 7; k++) if (per[id][shift(d, -k)] != null || per[id][shift(d, k)] != null) return true;
         return false;
@@ -2051,8 +1949,6 @@ function arrStats(arr) {
             if (v != null) tot += v;
             else if (!expected(id, d)) return;
             n++;
-            // Jour comparable : chaque compteur attendu a transmis, sans anomalie, et ce
-            // n'est ni sa première ni sa dernière journée (souvent incomplètes)
             const anom = typeof anomalyDays !== "undefined" && anomalyDays[id] && anomalyDays[id][d];
             if (v == null || anom || d === sp[0] || d === sp[1]) ok = false;
         });
@@ -2143,8 +2039,6 @@ function arrRenderCounters(s) {
         return "<div class=\"arr-row arr-counter-row\" onclick=\"goToCounter('" + c.id + "')\">" +
             "<span class=\"arr-name\" title=\"" + (loc.label || c.id).replace(/"/g, "&quot;") + "\">" +
                 "<span class=\"arr-type arr-type-" + type + "\">" + (type === "fut" ? "Photo/vidéo" : "Au sol") + "</span>" +
-                // Pastille « brisé » dans le nom, pas dans .arr-vol : test_site_values.py lit .arr-vol
-                // et attend exactement « inactif » ou un nombre.
                 (COMPTEUR_BRISE.has(c.id) ? "<span class=\"arr-broken\" title=\"Compteur brisé selon Éco-Compteur : achalandage réel probablement plus élevé\">brisé</span>" : "") +
                 (loc.label || c.id) + "</span>" +
             "<div class=\"arr-bar-wrap\"><div class=\"arr-bar\" style=\"width:" + (c.avg / max * 100).toFixed(1) + "%\"></div></div>" +
@@ -2210,7 +2104,6 @@ function arrDaysTable(s, list, avg) {
         }).join("") + "</tbody></table>";
 }
 
-// ── Sous-section BIXI (12 derniers mois publiés par BIXI) ──
 const arrMonthLabel = m => new Date(m + "-15T12:00:00").toLocaleDateString("fr-CA", { month: "long", year: "numeric" });
 function arrBixiPctHtml(p, suffix) {
     if (p == null || !isFinite(p)) return "";
@@ -2228,7 +2121,6 @@ function renderArrBixi(arr) {
     document.getElementById("arr-bixi-period").textContent =
         "De " + arrMonthLabel(all.start) + " à " + arrMonthLabel(all.end) + " (12 derniers mois publiés, jusqu’au " + bixiFmtDate(all.lastDate) + ")";
 
-    // Rang et part de Montréal : sur les 19 arrondissements, y compris ceux sans compteur
     const deps = Object.values(all.boroughs).map(x => x.dep);
     const mtlDep = deps.reduce((a, n) => a + n, 0);
     const rank = deps.filter(n => n > b.dep).length + 1;
@@ -2245,7 +2137,6 @@ function renderArrBixi(arr) {
           meta: "<span>Semaine : <strong>" + bixiFmt(b.week[1] ? b.week[0] / b.week[1] : 0) + "</strong> · Fin de semaine : <strong>" +
                 bixiFmt(b.weekend[1] ? b.weekend[0] / b.weekend[1] : 0) + "</strong></span>" },
         { title: "Journée record", date: b.record ? arrFmtDay(b.record[0]) : "—", total: b.record ? bixiFmt(b.record[1]) : "—", sub: "départs",
-          // Météo seulement si le jour est dans la fenêtre météo du site (12 derniers mois de compteurs)
           meta: b.record && typeof weatherData !== "undefined" && weatherData[b.record[0]] ? "<span>" + arrWeatherHtml(b.record[0]) + "</span>" : "" },
     ];
     document.getElementById("arr-bixi-cards").innerHTML = cards.map(c =>
@@ -2303,7 +2194,6 @@ function renderArrBixi(arr) {
         },
     });
 
-    // Destinations : l'arrondissement lui-même, les principaux autres, puis le reste
     const others = b.dep - b.int - b.topDest.reduce((a, [, n]) => a + n, 0);
     const dest = [["Sans quitter l’arrondissement", b.int], ...b.topDest];
     if (others > 0) dest.push(["Autres destinations", others]);
@@ -2323,7 +2213,6 @@ function renderArrBixi(arr) {
 function renderArrondissement(arr) {
     renderArrBixi(arr);
     const s = arrStats(arr);
-    // Jours comparables si possible ; sinon tous les jours avec des passages
     const strict = s.complete.length >= 14;
     const days = strict ? s.complete : Object.keys(s.totals).filter(d => s.totals[d] > 0);
     const avg = days.length ? days.reduce((a, d) => a + s.totals[d], 0) / days.length : 0;
@@ -2347,7 +2236,6 @@ function renderArrPage() {
         const names = arrNames();
         sel.innerHTML = names.map(a => "<option value=\"" + a.replace(/"/g, "&quot;") + "\">" + a + " (" +
             countersByArrondissement[a].filter(c => allDailyData[c.value]).length + ")</option>").join("");
-        // Par défaut : l'arrondissement avec le plus de compteurs
         const def = names.reduce((b, a) => (!b || countersByArrondissement[a].length > countersByArrondissement[b].length) ? a : b, null);
         if (def) sel.value = def;
         sel.addEventListener("change", function() { renderArrondissement(this.value); });
@@ -2357,7 +2245,6 @@ function renderArrPage() {
     }
 }
 
-// ── BIXI ─────────────────────────────────────────────────────────────
 const BIXI_MONTHS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 const BIXI_DURATION_LABELS = ["< 10 min", "10–20", "20–30", "30–45", "45–60", "60 min +"];
 const BIXI_TOOLTIP = { backgroundColor: "rgba(40,10,10,0.90)", titleColor: "#FCA5A5", bodyColor: "#fff", padding: 10, cornerRadius: 8 };
@@ -2366,7 +2253,6 @@ const bixiFmt = n => Math.round(n || 0).toLocaleString("fr-CA");
 const bixiShort = v => v >= 1e6 ? (v / 1e6).toLocaleString("fr-CA", { maximumFractionDigits: 1 }) + " M" : v >= 1e3 ? Math.round(v / 1e3) + " k" : v;
 const bixiFmtDate = d => new Date(d + "T00:00:00").toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" });
 
-// Périmètre affiché : tout le réseau, ou trajets partis d'une station de la Ville de Montréal
 let bixiScope = "all";
 let bixiData = {};
 function bixiComputeData() {
@@ -2392,7 +2278,6 @@ function bixiMonthly(y) {
     Object.entries(bixiData[y].daily).forEach(([d, n]) => { m[parseInt(d.slice(5, 7), 10) - 1] += n; });
     return m;
 }
-// Trajets de l'année y jusqu'au jour mmdd inclus (pour comparer à date égale)
 function bixiSumUntil(y, mmdd) {
     let s = 0;
     Object.entries(bixiData[y].daily).forEach(([d, n]) => { if (d.slice(5) <= mmdd) s += n; });
@@ -2405,7 +2290,6 @@ function bixiPctHtml(p) {
     return "<span class=\"" + (up ? "bixi-up" : "bixi-down") + "\">" + (up ? "▲ +" : "▼ −") +
         Math.abs(p).toLocaleString("fr-CA", { maximumFractionDigits: 1 }) + " %</span>";
 }
-// Couleur d'une année : l'année en cours en rouge, puis des teintes de plus en plus pâles
 function bixiYearColor(y, years) {
     const rank = years.length - 1 - years.indexOf(y);
     const palette = ["#E1251B", "#29ABE2", "#1DB860", "#F59E0B", "#8B5CF6", "#EC4899"];
@@ -2514,7 +2398,6 @@ function renderBixiCumulChart() {
     const ctx = document.getElementById("bixi-cumul-chart");
     const ys = bixiYears();
     if (!ctx || !ys.length) return;
-    // Axe : 365 jours (le 29 février est regroupé avec le 28)
     const labels = [];
     for (let d = new Date(Date.UTC(2023, 0, 1)); d.getUTCFullYear() === 2023; d.setUTCDate(d.getUTCDate() + 1)) {
         labels.push(d.toISOString().slice(5, 10));
@@ -2605,7 +2488,6 @@ function renderBixiAnnualTable() {
         const days = Object.keys(s.daily).length;
         const m = bixiMonthly(y);
         const bestMonth = m.indexOf(Math.max(...m));
-        // Année en cours : croissance à date égale
         const growth = !prev ? null : s.partial
             ? bixiPct(s.trips, bixiSumUntil(String(+y - 1), bixiLastDate(y).slice(5)))
             : bixiPct(s.trips, prev.trips);
@@ -2634,7 +2516,6 @@ function renderBixiYear(y) {
     const pm = prev ? bixiMonthly(prevY) : null;
     const lastDate = s.partial ? bixiLastDate(y) : null;
 
-    // Tableau mensuel
     const rows = [];
     for (let i = 0; i < 12; i++) {
         const mm = String(i + 1).padStart(2, "0");
@@ -2642,7 +2523,6 @@ function renderBixiYear(y) {
         if (!m[i] && !(pm && pm[i])) continue;
         if (lastDate && i + 1 > parseInt(lastDate.slice(5, 7), 10)) continue;
         const inProgress = lastDate && lastDate.slice(5, 7) === mm;
-        // Mois en cours : comparer au même nombre de jours l'an dernier
         let ref = pm ? pm[i] : null;
         if (inProgress && prev) {
             ref = 0;
@@ -2662,7 +2542,6 @@ function renderBixiYear(y) {
         "</tr></thead><tbody>" + rows.join("") + "</tbody></table>" +
         (lastDate ? "<p class=\"bixi-note\">* Mois en cours, comparé aux mêmes jours en " + prevY + ".</p>" : "");
 
-    // Graphiques
     ["__bixi_hour__", "__bixi_dow__", "__bixi_duration__"].forEach(k => {
         if (charts[k]) { charts[k].destroy(); delete charts[k]; }
     });
@@ -2698,7 +2577,6 @@ function renderBixiYear(y) {
             scales: { x: { ...BIXI_AXIS, grid: { display: false } }, y: { ...BIXI_AXIS, beginAtZero: true, ticks: { ...BIXI_AXIS.ticks, callback: v => v + " %" } } } },
     });
 
-    // Stations les plus populaires
     const top = s.top_stations || [];
     const max = top.length ? top[0][1] : 1;
     document.getElementById("bixi-top-stations").innerHTML = top.map(([name, n]) =>
@@ -2739,7 +2617,6 @@ function renderBixiPage() {
     renderBixiAll();
 }
 
-// ── Fonctions historique compteur ────────────────────────────────────
 const _FR_MONTHS = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
 const _PALETTE   = ['#1DB860','#29ABE2','#F59E0B','#EF4444','#8B5CF6','#EC4899','#14B8A6','#F97316'];
 
@@ -2765,7 +2642,6 @@ function resetHistPanel() {
 }
 
 function updateHistButtons(instance) {
-    // Désactivé — fonctionnalité réservée à la Vue Globale pour l'instant
     document.getElementById('hist-btns').style.display = 'none';
     resetHistPanel();
 }
@@ -2834,7 +2710,6 @@ function buildTimelineChart(instance, subMode) {
             options: _histChartOpts('Passages/an'),
         });
     } else {
-        // Mensuel : une ligne par année
         const months   = [1,2,3,4,5,6,7,8,9,10,11,12];
         const datasets = years.map((y, i) => ({
             label: String(y),
@@ -2896,12 +2771,10 @@ function populateHistYearSelect(instance) {
     const selA  = document.getElementById('hist-year-a');
     const selB  = document.getElementById('hist-year-b');
     _fillYearSelect(selA, years, curY);
-    // default année B = année la plus récente avant curY
     const defaultB = years.find(y => y < curY) || years[years.length - 1];
     _fillYearSelect(selB, years, defaultB);
 }
 
-// ── Boutons historique ──
 document.getElementById('btnHistCompare').addEventListener('click', function() {
     const instance = getSelectedCounter();
     if (!instance) return;
@@ -2961,9 +2834,6 @@ document.getElementById('btnHistMonthly').addEventListener('click', function() {
 
 const VIEW_NAMES = new Set(['main', 'global', 'hiver', 'bixi', 'arr']);
 
-// Met à jour l'ancre de l'URL sans déclencher le défilement natif du navigateur
-// vers un élément du même id (les compteurs ont des éléments portant leur
-// identifiant comme id) — contrairement à une affectation directe à location.hash.
 function syncUrlHash(hash) {
     const current = (location.hash || '').replace(/^#/, '');
     if (current === hash) return;
@@ -3001,8 +2871,6 @@ document.getElementById('pied-methodo').addEventListener('click', e => {
     e.preventDefault();
     openMethodoModal();
 });
-// Lien Méthodologie de la modale « À propos » : apropos.js ferme la modale
-// (data-ferme-apropos), on ouvre ensuite la Méthodologie.
 document.getElementById('apropos-methodo').addEventListener('click', e => {
     e.preventDefault();
     openMethodoModal();
@@ -3034,16 +2902,9 @@ function showView(view) {
     if (isHiver) renderHiverPage();
     if (isBixi) renderBixiPage();
     if (isArr) renderArrPage();
-    // La carte Leaflet peut avoir été (re)dimensionnée pendant qu'elle était masquée
-    // (ex. arrivée directe sur un autre onglet via l'URL) — recalculer sa taille.
     if (isMain && map) setTimeout(() => map.invalidateSize(), 0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    // ── URL par onglet ── chaque vue a sa propre ancre (#global, #hiver, …),
-    // ce qui permet de la partager ou de revenir en arrière avec le bouton précédent.
-    // Sur l'onglet Compteurs, on conserve l'ancre si c'est déjà un identifiant de
-    // compteur valide (lien partagé en cours de restauration, ou déjà sélectionné) ;
-    // sinon (arrivée depuis un autre onglet) on repart d'une URL propre.
     const curHash = (location.hash || '').replace(/^#/, '');
     const hash = isMain ? (counterLocations[curHash] ? curHash : '') : view;
     syncUrlHash(hash);
@@ -3056,7 +2917,7 @@ function showViewFromHash() {
     if (overlay && !overlay.hidden) { overlay.hidden = true; document.body.style.overflow = ''; }
     if (raw && !VIEW_NAMES.has(raw) && counterLocations[raw]) {
         showView('main');
-        const target = counterSuccessors[raw] || raw;  // ancien identifiant : fiche du nouveau
+        const target = counterSuccessors[raw] || raw;
         setTimeout(() => setCounterFromMap(target), 0);
         return;
     }
@@ -3066,13 +2927,11 @@ window.addEventListener('popstate', showViewFromHash);
 hashSyncEnabled = true;
 if ((location.hash || '').replace(/^#/, '')) showViewFromHash();
 
-// Masquer l'écran de chargement après l'initialisation (carte incluse, setTimeout ci-dessus)
 setTimeout(() => {
     const ld = document.getElementById("loading-screen");
     if (!ld) return;
-    ld.classList.add("done", "ch-sortie");   // sortie de la base commune (chargement.css)
+    ld.classList.add("done", "ch-sortie");
     setTimeout(() => ld.remove(), 400);
-    // Arrivée : le contenu monte en sortant d'un flou
     const contenu = document.querySelector("main") || document.querySelector(".container");
     if (contenu && !matchMedia("(prefers-reduced-motion: reduce)").matches) contenu.classList.add("ch-arrivee");
 }, 0);

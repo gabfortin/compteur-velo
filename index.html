@@ -1,16 +1,14 @@
 <html lang="fr" class="style-banniere">
 <head>
-    <!-- Page statique : les données sont chargées depuis data/site.json par
-         assets/boot.js (genMap.py ne génère plus que les données). -->
     <meta charset="utf-8">
     <script>window.goatcounter = {path: function(p) { return location.host + p }}</script>
     <script data-goatcounter="https://gabfortin.goatcounter.com/count"
             async src="//gc.zgo.at/count.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="assets/vendor/carte/maplibre-gl.css?v=2.17.0"/>
-    <link rel="stylesheet" href="assets/vendor/carte/carte.css?v=2.17.0"/>
-    <script src="assets/vendor/carte/maplibre-gl.js?v=2.17.0"></script>
-    <script src="assets/vendor/carte/carte.js?v=2.17.0"></script>
+    <link rel="stylesheet" href="assets/vendor/carte/maplibre-gl.css?v=2.18.0"/>
+    <link rel="stylesheet" href="assets/vendor/carte/carte.css?v=2.18.0"/>
+    <script src="assets/vendor/carte/maplibre-gl.js?v=2.18.0"></script>
+    <script src="assets/vendor/carte/carte.js?v=2.18.0"></script>
     <title>Compteurs Vélo Montréal</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" href="favico.png">
@@ -21,7 +19,6 @@
     <meta name="theme-color" content="#1DB860" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0b1310" media="(prefers-color-scheme: dark)">
     <link rel="canonical" href="https://compteurvelo.com/">
-    <!-- Aperçu lors du partage (Open Graph / Twitter) -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Compteurs Vélo Montréal">
     <meta property="og:locale" content="fr_CA">
@@ -42,17 +39,16 @@
      "description": "Passages de cyclistes à Montréal, compteur par compteur, à partir des données ouvertes de la Ville.",
      "author": {"@type": "Person", "name": "Gabriel Fortin", "url": "https://gabfortin.com"}}
     </script>
-    <link rel="stylesheet" href="fonts/polices.css?v=2.17.0">
-    <link rel="stylesheet" href="fonts/plex-sans.css?v=2.17.0">
-    <link rel="stylesheet" href="assets/chargement.css?v=2.17.0">
-    <link rel="stylesheet" href="assets/chargement-velo.css?v=2.17.0">
-    <link rel="stylesheet" href="assets/style.css?v=2.17.0">
-    <link rel="stylesheet" href="assets/sobriete.css?v=2.17.0" />
-    <link rel="stylesheet" href="assets/banniere.css?v=2.17.0">   <!-- style E « Dashboard bannière » -->
-    <link rel="stylesheet" href="assets/coupes.css?v=2.17.0">     <!-- bannière rouge du récap 2026 (recap-velo) -->
-    <script src="assets/vendor/chartjs/chart.umd.min.js?v=2.17.0"></script>
+    <link rel="stylesheet" href="fonts/polices.css?v=2.18.0">
+    <link rel="stylesheet" href="fonts/plex-sans.css?v=2.18.0">
+    <link rel="stylesheet" href="assets/chargement.css?v=2.18.0">
+    <link rel="stylesheet" href="assets/chargement-velo.css?v=2.18.0">
+    <link rel="stylesheet" href="assets/style.css?v=2.18.0">
+    <link rel="stylesheet" href="assets/sobriete.css?v=2.18.0" />
+    <link rel="stylesheet" href="assets/banniere.css?v=2.18.0">
+    <link rel="stylesheet" href="assets/coupes.css?v=2.18.0">
+    <script src="assets/vendor/chartjs/chart.umd.min.js?v=2.18.0"></script>
     <script>
-        // Thème sombre : couleurs par défaut des graphiques (texte, grilles), mises à jour si le mode change
         (function() {
             const mq = window.matchMedia("(prefers-color-scheme: dark)");
             function applyChartTheme() {
@@ -68,7 +64,6 @@
     </script>
 </head>
 <body>
-    <!-- Écran d'attente : base commune assets/chargement.css (outils/communs/), scène assets/chargement-velo.css -->
     <div id="loading-screen" class="ch ch-voile ch-velo" role="status" aria-live="polite">
         <div class="ch-carte">
             <div class="ch-scene" aria-hidden="true"><span class="v-ciel"></span><span class="v-compteur"><b><i>0
@@ -107,9 +102,6 @@
         </div>
     </div>
     <script>
-        // Repli : ne jamais laisser l'écran de chargement bloquer la page (ex. erreur JS).
-        // Les données arrivent après l'événement « load » (fetch) : on retire l'écran
-        // sur une erreur JS ou, au pire, après 20 s.
         (function () {
             const remove = () => { const ld = document.getElementById("loading-screen"); if (ld) ld.remove(); };
             window.addEventListener("error", () => setTimeout(remove, 500));
@@ -117,7 +109,6 @@
         })();
     </script>
     <nav id="topbar">
-        <!-- Marque : le nom apparaît quand le grand titre sort de l'écran (titre-barre.js), sans emoji -->
         <a class="brand" href="./" aria-label="Compteurs Vélo Montréal"><span class="brand-texte">Compteurs Vélo Montréal</span></a>
         <div id="topbar-nav">
             <button class="nav-link active" id="nav-compteurs" onclick="showView('main')">Compteurs</button>
@@ -141,7 +132,7 @@
                     <path d="M12 11v6.2" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
                 </svg>
             </button>
-            <script src="assets/don.js?v=2.17.0"></script>
+            <script src="assets/don.js?v=2.18.0"></script>
             <a href="https://www.instagram.com/gabrielfortin.mtl" id="topbar-instagram" title="@gabrielfortin.mtl" target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
@@ -155,9 +146,8 @@
             </a>
         </div>
     </nav>
-    <script src="assets/titre-barre.js?v=2.17.0" data-barre="#topbar" data-titre="#main-header h1"></script>
+    <script src="assets/titre-barre.js?v=2.18.0" data-barre="#topbar" data-titre="#main-header h1"></script>
     <script>
-        // « Plus » regroupe Vue Globale, Arrondissements et BIXI (mobile)
         const moreBtn = document.getElementById('nav-more');
         const moreMenu = document.getElementById('nav-more-menu');
         const isMobileNav = () => window.matchMedia('(max-width: 767px)').matches;
@@ -179,11 +169,7 @@
         window.addEventListener('resize', () => { if (!isMobileNav()) closeNavMenus(); });
     </script>
     <div class="site-header" id="main-header">
-        <!-- Logo : la scène de l'écran d'attente (vélo sur la boucle de détection) ; l'afficheur montre le total
-             d'hier, tous les compteurs (globalStats.yesterday, rempli par assets/boot.js) -->
         <svg class="logo-accueil" id="logo-accueil" viewBox="0 0 512 512" role="img" aria-labelledby="logo-accueil-titre"><title id="logo-accueil-titre">Compteurs Vélo Montréal</title><defs><clipPath id="lc-tuile"><rect width="512" height="512" rx="112"/></clipPath><linearGradient id="lc-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2fbf5"/><stop offset="1" stop-color="#d4f1df"/></linearGradient><filter id="lc-velo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="f"/><feFlood flood-color="#1DB860" flood-opacity=".55"/><feComposite in2="f" operator="in" result="l"/><feMerge><feMergeNode in="l"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="lc-chiffres" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="6" result="f"/><feFlood flood-color="#7cf7b4" flood-opacity=".55"/><feComposite in2="f" operator="in" result="l"/><feMerge><feMergeNode in="l"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g clip-path="url(#lc-tuile)"><rect width="512" height="512" fill="url(#lc-ciel)"/><rect x="0" y="392" width="512" height="84" fill="#1DB860" opacity="0.18"/><line x1="0" y1="392" x2="512" y2="392" stroke="#7fd6a3" stroke-width="6"/><line x1="0" y1="476" x2="512" y2="476" stroke="#7fd6a3" stroke-width="6"/><line x1="-10" y1="434.0" x2="522" y2="434.0" stroke="#3fc57a" stroke-width="9" stroke-dasharray="34 30"/><rect x="186.0" y="382" width="140" height="104" rx="18" fill="none" stroke="#3fc57a" stroke-width="7" stroke-dasharray="20 14"/><g filter="url(#lc-velo)" transform="translate(76 196) scale(3.6)"><g fill="none" stroke="#1DB860" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="40" r="15.5" stroke-width="3.4"/><line x1="5" y1="40" x2="35" y2="40" stroke-width=".9" opacity=".7"/><line x1="7" y1="32.5" x2="33" y2="47.5" stroke-width=".9" opacity=".7"/><line x1="12.5" y1="27" x2="27.5" y2="53" stroke-width=".9" opacity=".7"/><line x1="20" y1="25" x2="20" y2="55" stroke-width=".9" opacity=".7"/><line x1="27.5" y1="27" x2="12.5" y2="53" stroke-width=".9" opacity=".7"/><line x1="33" y1="32.5" x2="7" y2="47.5" stroke-width=".9" opacity=".7"/><circle cx="20" cy="40" r="2" fill="#1DB860" stroke-width="1"/><circle cx="80" cy="40" r="15.5" stroke-width="3.4"/><line x1="65" y1="40" x2="95" y2="40" stroke-width=".9" opacity=".7"/><line x1="67" y1="32.5" x2="93" y2="47.5" stroke-width=".9" opacity=".7"/><line x1="72.5" y1="27" x2="87.5" y2="53" stroke-width=".9" opacity=".7"/><line x1="80" y1="25" x2="80" y2="55" stroke-width=".9" opacity=".7"/><line x1="87.5" y1="27" x2="72.5" y2="53" stroke-width=".9" opacity=".7"/><line x1="93" y1="32.5" x2="67" y2="47.5" stroke-width=".9" opacity=".7"/><circle cx="80" cy="40" r="2" fill="#1DB860" stroke-width="1"/><path d="M20 40 L45 41 L39 17 Z M39 17 L71 17 M45 41 L72.5 22" stroke-width="3.4"/><path d="M71 14 L80 40" stroke-width="3.4"/><path d="M71 14 L69.5 9.5 L77 9 Q80 9 79 12.5" stroke-width="2.72"/><path d="M38.5 17 L37.8 13 M33 12.2 L43 12.2" stroke-width="2.8899999999999997"/><circle cx="45" cy="41" r="3.2" stroke-width="1.8"/></g></g><g id="logo-compteur"></g></g></svg>
-        <!-- Récap du vélo à Montréal 2026 (recap-velo) : choix entre le récap BIXI et celui des compteurs,
-             puis ce que l'administration prévoit en 2027 (budget). L'ancienne fenêtre « coupes » vit maintenant là-bas. -->
         <a class="alerte-coupes" id="alerte-coupes" href="https://recap.compteurvelo.com/">
             <span class="alerte-point" aria-hidden="true"></span>
             <span class="alerte-texte"><strong>Récap du vélo à Montréal 2026 :</strong> l'année à vélo en chiffres… et ce que l'administration prévoit en 2027.</span>
@@ -289,7 +275,6 @@
         </div>
         <div id="hist-panel">
             <div id="hist-panel-title"></div>
-            <!-- Panneau comparaison -->
             <div id="hist-compare-panel" style="display:none;">
                 <div id="hist-compare-year-wrap">
                     <select id="hist-year-a" class="hist-year-select"></select>
@@ -298,7 +283,6 @@
                 </div>
                 <div style="position:relative;height:200px;"><canvas id="hist-canvas-compare"></canvas></div>
             </div>
-            <!-- Panneau historique multi-années -->
             <div id="hist-timeline-panel" style="display:none;">
                 <div id="hist-view-toggle">
                     <button class="dir-btn active" id="btnHistAnnual">Annuel</button>
@@ -338,7 +322,6 @@
         </div>
     </div>
 
-    <!-- ══ Popup Méthodologie ═══════════════════════════════════════════════ -->
     <div id="methodo-overlay" class="modal-overlay" hidden>
     <div id="methodo-page" role="dialog" aria-modal="true" aria-labelledby="methodo-title">
       <button type="button" id="methodoCloseBtn" class="modal-close" aria-label="Fermer la méthodologie">×</button>
@@ -347,7 +330,6 @@
         <p>Comment les données sont collectées, traitées et validées avant d'être affichées sur cette carte.</p>
       </div>
 
-      <!-- Sources -->
       <div class="methodo-section">
         <h3>Sources de données</h3>
         <div class="source-grid">
@@ -394,7 +376,6 @@
         </div>
       </div>
 
-      <!-- Détection lacunes -->
       <div class="methodo-section">
         <h3>⚠️ Détection des lacunes</h3>
         <p>Un compteur est marqué comme <em>lacunaire</em> (icône ⚠ sur la carte, bandeau d'avertissement dans le panneau) lorsque ses données présentent l'un des deux critères suivants :</p>
@@ -404,7 +385,6 @@
         </div>
       </div>
 
-      <!-- Coupure de financement municipal -->
       <div class="methodo-section">
         <h3>Coupure de financement municipal (printemps 2026)</h3>
         <p>La Ville de Montréal a cessé de financer le traitement des données Éco-Compteur pendant plusieurs semaines au printemps 2026 (<a href="https://www.24heures.ca/2026/04/01/le-comptage-velo-est-suspendu-a-montreal-faute-de-financement" target="_blank" rel="noopener">24 Heures, 1<sup>er</sup> avril 2026 ↗</a>). Contrairement à ce qu'on pourrait croire, cet épisode n'a pas touché l'ensemble du réseau : d'après les données journalières, seuls <strong>6 compteurs</strong> montrent une interruption complète commençant entre janvier et avril 2026 et se terminant par une reprise en mai 2026. Ces compteurs sont signalés individuellement (bandeau dans leur fiche, bande grisée sur leur graphique 6/12 mois).</p>
@@ -419,7 +399,6 @@
         </div>
       </div>
 
-      <!-- Détection anomalies -->
       <div class="methodo-section">
         <h3>Détection des anomalies</h3>
         <p>Des jours suspects (dysfonctionnement probable du capteur) sont identifiés par deux méthodes complémentaires. Un jour est signalé dès qu'<em>au moins l'une</em> se déclenche :</p>
@@ -437,13 +416,11 @@
         </div>
       </div>
 
-      <!-- Validation BIXI -->
       <div class="methodo-section">
         <h3>Validation croisée BIXI</h3>
         <p>Pour les compteurs situés à proximité de stations BIXI, le volume journalier BIXI (départs + arrivées) est affiché en superposition. Si le volume BIXI dépasse le volume du capteur pour une journée donnée, la barre est marquée d'un badge <em>«&nbsp;Bixi &gt; capteur&nbsp;»</em> — signal possible d'une sous-comptabilisation.</p>
       </div>
 
-      <!-- Fenêtre temporelle -->
       <div class="methodo-section">
         <h3>Fenêtre temporelle</h3>
         <p>Seules les données des <strong>12 derniers mois glissants</strong> (365 jours) sont chargées et affichées. Cette limite s'applique uniformément aux deux types de capteurs et est recalculée à chaque génération du HTML.</p>
@@ -451,7 +428,6 @@
         <p>Pour les capteurs au sol, les intervalles de 15 minutes sont agrégés en tranches horaires par simple sommation — la même granularité que les données des capteurs photo/vidéo.</p>
       </div>
 
-      <!-- Combinaison de compteurs -->
       <div class="methodo-section">
         <h3>⊕ Combinaison de compteurs</h3>
         <p>Lorsqu'un compteur possède un voisin complémentaire à moins de <strong>300 m</strong>, un sélecteur <em>« Combiner avec… »</em> apparaît sous les contrôles du graphique. Choisir un compteur affiche la <strong>somme des deux flux</strong> en une seule courbe verte, et met à jour les statistiques (total, moyenne, heure de pointe) en conséquence.</p>
@@ -462,7 +438,6 @@
         <p>En mode combiné, la visualisation des anomalies (points rouges, zones grisées, barres fantômes) est désactivée — les anomalies étant définies par capteur individuel, elles ne s'appliquent pas à un signal synthétique.</p>
       </div>
 
-      <!-- Données historiques -->
       <div class="methodo-section">
         <h3>Données historiques (2009–présent)</h3>
         <p>En complément des 12 derniers mois glissants, le site intègre des données agrégées depuis <strong>2009</strong> pour deux fonctionnalités :</p>
@@ -485,9 +460,7 @@
       </div>
     </div>
     </div>
-    <!-- ══════════════════════════════════════════════════════════════════ -->
 
-    <!-- ══ Page Vue globale ═══════════════════════════════════════════════ -->
     <div id="global-page" style="display:none">
       <div class="site-header" id="global-header">
         <h1>Vue Globale</h1>
@@ -505,9 +478,7 @@
         <div class="global-section" id="global-net"></div>
       </div>
     </div>
-    <!-- ══════════════════════════════════════════════════════════════════ -->
 
-    <!-- ══ Page Vélo d'hiver ═══════════════════════════════════════════════ -->
     <div id="hiver-page" style="display:none">
       <div class="site-header" id="hiver-header">
         <h1>Vélo d'hiver à Montréal</h1>
@@ -555,9 +526,7 @@
       </div>
       <div class="global-section" id="hiver-records"></div>
     </div>
-    <!-- ══════════════════════════════════════════════════════════════════ -->
 
-    <!-- ══ Page Arrondissements ═══════════════════════════════════════════ -->
     <div id="arr-page" style="display:none">
       <div class="site-header">
         <h1>Le vélo par arrondissement</h1>
@@ -625,9 +594,7 @@
         <p class="arr-note" style="text-align:center;">Source : <a href="https://bixi.com/en/open-data/" target="_blank" rel="noopener">données ouvertes de BIXI</a>, publiées avec un délai de quelques mois. Chaque station est rattachée à l’arrondissement que lui donne BIXI. Durée moyenne : trajets de 1 min à 4 h. Stations comptées par leur nom (une station renommée compte deux fois).</p>
       </section>
     </div>
-    <!-- ══════════════════════════════════════════════════════════════════ -->
 
-    <!-- ══ Page BIXI ══════════════════════════════════════════════════════ -->
     <div id="bixi-page" style="display:none">
       <div class="site-header" id="bixi-header">
         <h1>BIXI à Montréal</h1>
@@ -639,7 +606,6 @@
         <button class="hist-btn" data-scope="mtl">Montréal seulement</button>
       </div>
       <p class="bixi-note" style="text-align:center;margin:0 0 18px;">« Montréal seulement » : trajets partis d’une station située dans l’un des 19 arrondissements de la Ville (sans Laval, Longueuil, Westmount, Mont-Royal, etc.).</p>
-      <!-- Gros appel vers le récap BIXI 2026 (recap-velo) : caché (hidden) tant que le récap n'est pas public -->
       <a class="appel-recap" href="https://recap.compteurvelo.com/pmr-bixi" hidden>
         <span class="appel-recap-texte">
           <span class="appel-recap-surtitre">Nouveau</span>
@@ -694,9 +660,7 @@
         </div>
       </div>
     </div>
-    <!-- ══════════════════════════════════════════════════════════════════ -->
 
-    <!-- ══ Popup À propos (bouton « i » de la barre du haut) ════════════════ -->
     <div class="gf-info-overlay" id="gfInfoOverlay">
       <div class="gf-info-panel" role="dialog" aria-modal="true" aria-labelledby="gfInfoTitle">
         <button type="button" class="gf-info-close" id="gfInfoClose" aria-label="Fermer « À propos »">✕</button>
@@ -720,7 +684,7 @@
         <p>Initiative indépendante : ni produite ni approuvée par la Ville de Montréal ni par BIXI.</p>
         <p>Développé par <a href="https://gabfortin.com" target="_blank" rel="noopener">Gabriel Fortin</a> · <a href="confidentialite.html">Confidentialité</a> · v<span id="app-version"></span></p>
     </footer>
-    <script src="assets/apropos.js?v=2.17.0"></script>
-    <script src="assets/boot.js?v=2.17.0"></script>
+    <script src="assets/apropos.js?v=2.18.0"></script>
+    <script src="assets/boot.js?v=2.18.0"></script>
 </body>
 </html>

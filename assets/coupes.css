@@ -1,14 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   Bannière lime en haut de l'accueil : lien vers le récap du vélo à Montréal
-   2026 (recap-velo, recap.compteurvelo.com), qui finit sur les coupes dans le
-   vélo (budget 2027). L'ancienne fenêtre plein écran « coupes » vit là-bas.
-   ═══════════════════════════════════════════════════════════════════════════ */
-/* ── Bannière de l'accueil ── */
 .alerte-coupes {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   width: 100%; margin: 0 0 22px; padding: 12px 18px;
   border: none; border-radius: 14px;
-  background: #c6f432; color: #0f1f17;   /* lime de la petite roue de la bannière (--forme-b) */
+  background: #c6f432; color: #0f1f17;
   font: inherit; font-size: 15px; line-height: 1.35; text-align: left;
   cursor: pointer; text-decoration: none;
   box-shadow: 0 4px 0 rgba(0,0,0,.28);
