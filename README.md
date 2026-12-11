@@ -22,6 +22,7 @@ l'hiver.
 | **Vélo d'hiver** | De décembre à mars : saisons comparées, BIXI l'hiver, explorateur par compteur |
 | **BIXI** | La croissance du vélopartage, année après année (réseau et Montréal seulement) |
 | **Méthodologie** (fenêtre) | Sources, détection des anomalies, validation croisée avec BIXI |
+| **REV Henri-Bourassa** (`henri-bourassa.html`) | Page dédiée : moyenne de passages par jour à chaque compteur du REV (par mois, par jour de semaine, jour par jour), carte, et coûts du réaménagement du boulevard tirés des procès-verbaux du comité exécutif, avec liens vers les sources de la Ville |
 
 ## Données
 
@@ -117,7 +118,9 @@ modifier le style ou le code et publier sans relancer la génération.
 | `site_format.py` | Format de `data/site.json`, partagé avec les tests |
 | `bixi_stats.py` | Agrégats BIXI par année (`bixi_cache.json`) et par arrondissement, mois par mois (`bixi_arr_cache.json`) |
 | `fetch_data.sh` | Téléchargement des trois CSV (robot et Docker) |
-| `index.html`, `confidentialite.html` | Pages statiques |
+| `index.html`, `confidentialite.html`, `henri-bourassa.html` | Pages statiques |
+| `assets/henri-bourassa.js`, `assets/henri-bourassa.css` | Page du REV Henri-Bourassa : calculs à partir de `data/site.json`, montants et sources des coûts écrits dans le script |
+| `data/troncons-henri-bourassa.json` | Tracé des trois tronçons du REV Henri-Bourassa, découpé une fois dans la Géobase de la Ville (voir CODE.md) |
 | `assets/boot.js`, `assets/app.js` | Démarrage, logique de la page |
 | `assets/style.css`, `assets/sobriete.css`, `assets/banniere.css` | Styles : base du style B, sobriété, puis couche du style E (bannière) |
 | `assets/coupes.css` | Bannière lime de l'accueil : lien vers le récap du vélo à Montréal 2026 ([recap-velo](https://recap.compteurvelo.com), qui finit sur les coupes dans le vélo du budget 2027) |

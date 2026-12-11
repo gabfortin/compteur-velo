@@ -185,6 +185,58 @@ ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédai
 
 - `@media (prefers-color-scheme: dark) {` : Un seul dégradé vert derrière l appareil
 
+## `henri-bourassa.html`, `assets/henri-bourassa.js`, `assets/henri-bourassa.css`
+
+Page du REV Henri-Bourassa (ajoutée le 11 décembre 2026). Aucune étape de
+génération : le script lit `data/site.json` (`allDailyData`,
+`counterLocations`) et calcule tout dans le navigateur.
+
+- `SITES` : compteurs retenus, d'ouest en est, et tronçon de chacun.
+  Placement vérifié par les coordonnées des compteurs et des rues
+  transversales (Marcelin-Wilson, Lajeunesse, De Saint-Firmin, des
+  Récollets). Un site à plusieurs compteurs (`det-01282-01` + `-02`,
+  `det-08888-01` + `-02`) additionne les compteurs, seulement les jours où
+  tous ont des données. Exclus : `det-01269-*` (rue_1 = Christophe-Colomb dans
+  `cyclistes.csv`). Ajouter un compteur : `SITES` ici, et
+  `REV_HENRI_BOURASSA` dans `assets/app.js` (note « 🛣️ » dans la fiche).
+- Zéros (demande de Gabriel du 11 décembre 2026) : les jours à 0 avant le
+  premier passage compté d'un site sont retirés (avant la mise en service ;
+  ex. `vf-300059546`, 0 de janvier à octobre 2026, et `det-01282-*`, 0 du
+  17 au 26 octobre). Tous les jours suivants comptent, zéros compris.
+- Limite : `allDailyData` couvre 12 mois glissants. Tous les compteurs
+  retenus ont commencé en 2026, donc l'historique est complet jusqu'en
+  février 2027 ; ensuite, les premiers jours sortiront de la fenêtre. Pour
+  garder tout l'historique, il faudra un cache quotidien propre à la page
+  (comme `hist_cache.json`).
+- `COUTS` : montants recopiés des fiches fournies par Gabriel (4 images,
+  décembre 2026). Les totaux autorisés des trois derniers tronçons
+  recoupent exactement contrat + contingences + incidences des résolutions
+  CE25 1681, CE25 0372 et CE22 1033 (procès-verbaux, pages indiquées dans
+  le script). La ventilation du tronçon Marcelin-Wilson – Lajeunesse
+  (annexe de l'entente Ville–STM, dossier 1247231003, CE24 0712) n'a pas
+  été recoupée : le PDF du dossier n'a pas été retrouvé en ligne.
+- Tronçon Lajeunesse – De Saint-Firmin affiché « Ouvert fin 2026 » : choix
+  de Gabriel (11 décembre 2026) ;
+  la page de la Ville parle encore d'une fin des travaux au printemps 2027.
+- Encadré « 21 M$ » au-dessus des coûts : chiffre de Projet Montréal pour la
+  piste cyclable seulement, fourni par Gabriel le 11 décembre 2026 (pas de
+  document source lié pour l'instant). Il remplace les sommes calculées
+  (68,28 M$ et 19,29 M$). En dessous : déclaration d'Alan DeSousa à la
+  Commission sur les finances et l'administration du 30 novembre 2026,
+  rapportée par Gabriel (pas de lien vers l'enregistrement pour l'instant).
+- Liens des procès-verbaux : `ville.montreal.qc.ca/documents/Adi_Public/CE/CE_PV_ORDI_AAAA-MM-JJ_09h00_FR.pdf`
+  (et `CE_ODJ_ADOPTE_ORDI_…` pour l'ordre du jour), avec `#page=`.
+- `data/troncons-henri-bourassa.json` : pour chaque tronçon (`id` de
+  `TRONCONS`), lignes `[lng, lat]` des segments `NOM_VOIE = Henri-Bourassa`
+  de la Géobase (donnees.montreal.ca, « Géobase - réseau routier »,
+  `geobase.json`) dont tous les sommets se projettent entre les deux
+  intersections et à moins de 60 m de la droite qui les relie. Intersections :
+  sommets communs avec Marcelin-Wilson, Lajeunesse, De Saint-Firmin et
+  des Récollets. Contrôle : 2,27 + 2,56 km entre intersections pour les
+  tronçons aménagés (4,9 km selon la Ville) et 2,14 km pour le tronçon en
+  travaux (2,2 km selon la Ville). Les deux chaussées et quelques bretelles
+  sont incluses.
+
 ## `index.html`
 
 - `<meta charset="utf-8">` : Page statique : les données sont chargées depuis data/site.json par assets/boot.js (genMap.py ne génère plus que les données).

@@ -722,6 +722,12 @@ function updateVfQualityWarning(instance) {
     el.style.display = 'flex';
 }
 
+const REV_HENRI_BOURASSA = new Set(['vf-300064654', 'vf-300061935', 'vf-300059546', 'det-01282-01', 'det-01282-02', 'det-08888-01', 'det-08888-02']);
+function updateRevNote(instance) {
+    const el = document.getElementById('revNote');
+    if (el) el.style.display = instance && REV_HENRI_BOURASSA.has(instance) ? 'flex' : 'none';
+}
+
 function updatePredecessorNote(instance) {
     const el = document.getElementById('predecessorNote');
     const olds = instance && counterPredecessors[instance];
@@ -798,6 +804,7 @@ function selectCounter(instance) {
         updateAnomalyWarning(instance);
         updateVfQualityWarning(instance);
         updatePredecessorNote(instance);
+        updateRevNote(instance);
         updateCityGapWarning(instance);
         updateBrokenCounterWarning(instance);
     } else {

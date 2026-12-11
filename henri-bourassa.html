@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr" class="style-banniere">
+<head>
+    <meta charset="utf-8">
+    <script>window.goatcounter = {path: function(p) { return location.host + p }}</script>
+    <script data-goatcounter="https://gabfortin.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="assets/vendor/carte/maplibre-gl.css?v=2.20.0"/>
+    <link rel="stylesheet" href="assets/vendor/carte/carte.css?v=2.20.0"/>
+    <script src="assets/vendor/carte/maplibre-gl.js?v=2.20.0"></script>
+    <script src="assets/vendor/carte/carte.js?v=2.20.0"></script>
+    <title>REV Henri-Bourassa : passages et coûts · Compteurs Vélo Montréal</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" href="favico.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="description" content="Le Réseau express vélo (REV) du boulevard Henri-Bourassa : passages moyens par jour à chaque compteur, mis à jour chaque jour, et coûts du réaménagement selon les dossiers du comité exécutif de la Ville de Montréal.">
+    <meta name="author" content="Gabriel Fortin">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#1DB860" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0b1310" media="(prefers-color-scheme: dark)">
+    <link rel="canonical" href="https://compteurvelo.com/henri-bourassa.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Compteurs Vélo Montréal">
+    <meta property="og:locale" content="fr_CA">
+    <meta property="og:url" content="https://compteurvelo.com/henri-bourassa.html">
+    <meta property="og:title" content="REV Henri-Bourassa : passages et coûts">
+    <meta property="og:description" content="Passages moyens par jour aux compteurs du REV Henri-Bourassa et coûts du réaménagement, sources officielles de la Ville à l'appui.">
+    <meta property="og:image" content="https://compteurvelo.com/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Compteurs Vélo Montréal">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="REV Henri-Bourassa : passages et coûts">
+    <meta name="twitter:description" content="Passages moyens par jour aux compteurs du REV Henri-Bourassa et coûts du réaménagement.">
+    <meta name="twitter:image" content="https://compteurvelo.com/og-image.png">
+    <script type="application/ld+json">
+    {"@context": "https://schema.org", "@type": "WebPage", "name": "REV Henri-Bourassa : passages et coûts",
+     "url": "https://compteurvelo.com/henri-bourassa.html", "inLanguage": "fr-CA",
+     "isPartOf": {"@type": "WebSite", "name": "Compteurs Vélo Montréal", "url": "https://compteurvelo.com/"},
+     "author": {"@type": "Person", "name": "Gabriel Fortin", "url": "https://gabfortin.com"}}
+    </script>
+    <link rel="stylesheet" href="fonts/polices.css?v=2.20.0">
+    <link rel="stylesheet" href="fonts/plex-sans.css?v=2.20.0">
+    <link rel="stylesheet" href="assets/chargement.css?v=2.20.0">
+    <link rel="stylesheet" href="assets/chargement-velo.css?v=2.20.0">
+    <link rel="stylesheet" href="assets/style.css?v=2.20.0">
+    <link rel="stylesheet" href="assets/sobriete.css?v=2.20.0" />
+    <link rel="stylesheet" href="assets/banniere.css?v=2.20.0">
+    <link rel="stylesheet" href="assets/henri-bourassa.css?v=2.20.0">
+    <script src="assets/vendor/chartjs/chart.umd.min.js?v=2.20.0"></script>
+</head>
+<body>
+    <div id="loading-screen" class="ch ch-voile ch-velo" role="status" aria-live="polite">
+        <div class="ch-carte">
+            <div class="ch-scene" aria-hidden="true"><span class="v-ciel"></span><span class="v-compteur"><b><i>0
+1
+2
+3
+4
+5
+6
+7
+8
+9</i></b><b><i>0
+1
+2
+3
+4
+5
+6
+7
+8
+9</i></b><b><i>0
+1
+2
+3
+4
+5
+6
+7
+8
+9</i></b></span><span class="v-piste"></span><span class="v-boucle"></span><span class="v-velo"><svg class="v-svg" viewBox="0 0 100 58" aria-hidden="true"><g class="v-roue"><circle class="v-pneu" cx="20" cy="40" r="15.5"/><line x1="5.0" y1="40.0" x2="35.0" y2="40.0"/><line x1="7.0" y1="32.5" x2="33.0" y2="47.5"/><line x1="12.5" y1="27.0" x2="27.5" y2="53.0"/><line x1="20.0" y1="25.0" x2="20.0" y2="55.0"/><line x1="27.5" y1="27.0" x2="12.5" y2="53.0"/><line x1="33.0" y1="32.5" x2="7.0" y2="47.5"/><circle class="v-moyeu" cx="20" cy="40" r="1.8"/></g><g class="v-roue"><circle class="v-pneu" cx="80" cy="40" r="15.5"/><line x1="65.0" y1="40.0" x2="95.0" y2="40.0"/><line x1="67.0" y1="32.5" x2="93.0" y2="47.5"/><line x1="72.5" y1="27.0" x2="87.5" y2="53.0"/><line x1="80.0" y1="25.0" x2="80.0" y2="55.0"/><line x1="87.5" y1="27.0" x2="72.5" y2="53.0"/><line x1="93.0" y1="32.5" x2="67.0" y2="47.5"/><circle class="v-moyeu" cx="80" cy="40" r="1.8"/></g><path class="v-cadre" d="M20 40 L45 41 L39 17 Z M39 17 L71 17 M45 41 L72.5 22"/><path class="v-cadre" d="M71 14 L80 40"/><path class="v-guidon" d="M71 14 L69.5 9.5 L77 9 Q80 9 79 12.5"/><path class="v-selle" d="M38.5 17 L37.8 13 M33 12.2 L43 12.2"/><g class="v-pedalier"><circle cx="45" cy="41" r="3.2"/><line x1="45" y1="41" x2="45" y2="47.5"/><line x1="42.5" y1="47.5" x2="47.5" y2="47.5"/></g></svg></span><span class="v-plus">+1</span></div>
+            <div class="ch-texte">
+                <p class="ch-titre loading-title">Compteurs Vélo Montréal</p>
+                <p class="ch-detail loading-sub">Chargement des passages sur Henri-Bourassa…</p>
+                <span class="ch-barre" aria-hidden="true"><i></i></span>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            const remove = () => { const ld = document.getElementById("loading-screen"); if (ld) ld.remove(); };
+            window.addEventListener("error", () => setTimeout(remove, 500));
+            setTimeout(remove, 20000);
+        })();
+    </script>
+    <nav id="topbar">
+        <a class="brand" href="./" aria-label="Compteurs Vélo Montréal"><span class="brand-texte">Compteurs Vélo Montréal</span></a>
+        <div id="topbar-nav">
+            <a class="nav-link" href="./">Compteurs</a>
+            <a class="nav-link" id="nav-global" href="./#global">Vue Globale</a>
+            <a class="nav-link" id="nav-arr" href="./#arr">Arrondissements</a>
+            <a class="nav-link" href="./#hiver"><span class="nav-label-full">Vélo d'hiver</span><span class="nav-label-short">Hiver</span></a>
+            <a class="nav-link" id="nav-bixi" href="./#bixi">BIXI</a>
+            <div id="nav-more-wrap">
+                <button class="nav-link" id="nav-more" aria-haspopup="true" aria-expanded="false" aria-controls="nav-more-menu">Plus ▾</button>
+                <div id="nav-more-menu" hidden>
+                    <a class="nav-link" href="./#global">Vue Globale</a>
+                    <a class="nav-link" href="./#arr">Arrondissements</a>
+                    <a class="nav-link" href="./#bixi">BIXI</a>
+                </div>
+            </div>
+        </div>
+        <div id="topbar-profile-wrap">
+            <button type="button" id="gfInfoBtn" class="gf-info-btn" aria-haspopup="dialog" aria-controls="gfInfoOverlay" aria-label="À propos de ce site" title="À propos">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="7.6" r="1.4" fill="currentColor"/>
+                    <path d="M12 11v6.2" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <script src="assets/don.js?v=2.20.0"></script>
+            <a href="https://www.instagram.com/gabrielfortin.mtl" id="topbar-instagram" title="@gabrielfortin.mtl" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" y1="6.5" x2="17.5" y2="6.5"></line>
+                </svg>
+            </a>
+            <a href="https://gabfortin.com" id="topbar-profile" title="gabfortin.com">
+                <span id="topbar-profile-name">gabfortin.com</span>
+                <img src="img/Gabriel%20Fortin.jpg" alt="Gabriel Fortin">
+            </a>
+        </div>
+    </nav>
+    <script src="assets/titre-barre.js?v=2.20.0" data-barre="#topbar" data-titre="#hb-header h1"></script>
+    <script>
+        (function () {
+            const btn = document.getElementById('nav-more'), menu = document.getElementById('nav-more-menu');
+            const fermer = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+            btn.addEventListener('click', () => { const ouvrir = menu.hidden; menu.hidden = !ouvrir; btn.setAttribute('aria-expanded', String(ouvrir)); });
+            document.addEventListener('click', e => { if (!e.target.closest('#nav-more-wrap')) fermer(); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+        })();
+    </script>
+
+    <main id="hb-page">
+        <div class="site-header" id="hb-header">
+            <p class="hb-surtitre">Réseau express vélo · Ahuntsic-Cartierville et Montréal-Nord</p>
+            <h1>REV Henri-Bourassa</h1>
+            <p class="subtitle" style="display:block">Combien de cyclistes passent chaque jour sur le boulevard Henri-Bourassa, et ce que coûte son réaménagement</p>
+            <p class="freshness" id="fraicheur" data-fraicheur hidden></p>
+        </div>
+
+        <section class="global-section hb-intro" aria-labelledby="hb-projet-titre">
+            <h2 class="global-section-title" id="hb-projet-titre">Le projet</h2>
+            <p>Le boulevard Henri-Bourassa est le premier boulevard de Montréal où se côtoient un REV et un service rapide par bus (SRB) : une piste cyclable unidirectionnelle protégée de chaque côté, une voie réservée aux bus dans les deux directions et, en même temps, des travaux d'aqueduc, d'égout et du réseau électrique souterrain.</p>
+            <ol class="hb-troncons" id="hb-troncons"></ol>
+            <p class="hb-note">Calendrier et description : <a href="https://montreal.ca/articles/le-boulevard-henri-bourassa-un-corridor-de-mobilite-durable-69003" target="_blank" rel="noopener">page du projet sur montreal.ca ↗</a> · <a href="https://montreal.ca/communiques-de-presse/mise-en-service-officielle-du-premier-segment-du-corridor-de-mobilite-durable-henri-bourassa" target="_blank" rel="noopener">communiqué de mise en service du 17 décembre 2024 ↗</a></p>
+        </section>
+
+        <h2 class="hb-partie" id="passages">Passages par jour</h2>
+        <div id="hb-cartes" class="hb-cartes"></div>
+
+        <section class="global-section" aria-labelledby="hb-carte-titre">
+            <h2 class="global-section-title" id="hb-carte-titre">Où sont les compteurs</h2>
+            <div id="hb-carte" class="hb-carte" role="region" aria-label="Carte des compteurs du boulevard Henri-Bourassa"></div>
+            <div class="hb-legende-carte" id="hb-legende-carte"></div>
+            <p class="hb-note">Tronçons tracés sur l'axe du boulevard dans la <a href="https://donnees.montreal.ca/dataset/geobase" target="_blank" rel="noopener">Géobase de la Ville ↗</a>, coupé aux rues Marcelin-Wilson, Lajeunesse, De Saint-Firmin et des Récollets ; état des travaux selon la <a href="https://montreal.ca/articles/le-boulevard-henri-bourassa-un-corridor-de-mobilite-durable-69003" target="_blank" rel="noopener">page du projet ↗</a>. Points blancs : compteurs retenus.</p>
+        </section>
+
+        <section class="global-section" aria-labelledby="hb-mois-titre">
+            <h2 class="global-section-title" id="hb-mois-titre">Moyenne de passages par jour, mois par mois</h2>
+            <div class="hb-graph"><canvas id="hb-mois-chart" aria-label="Moyenne de passages par jour, par mois et par compteur" role="img"></canvas></div>
+            <div class="data-table-wrap" id="hb-mois-table"></div>
+        </section>
+
+        <section class="global-section" aria-labelledby="hb-jours-titre">
+            <h2 class="global-section-title" id="hb-jours-titre">Passages jour par jour
+                <span class="hb-bascule" role="group" aria-label="Affichage">
+                    <button type="button" class="hb-btn actif" data-lissage="0" aria-pressed="true">Chaque jour</button>
+                    <button type="button" class="hb-btn" data-lissage="7" aria-pressed="false">Moyenne sur 7 jours</button>
+                </span>
+            </h2>
+            <div class="hb-graph hb-graph-haut"><canvas id="hb-jours-chart" aria-label="Passages quotidiens par compteur" role="img"></canvas></div>
+        </section>
+
+        <section class="global-section" aria-labelledby="hb-semaine-titre">
+            <h2 class="global-section-title" id="hb-semaine-titre">Moyenne selon le jour de la semaine</h2>
+            <div class="hb-graph"><canvas id="hb-semaine-chart" aria-label="Moyenne de passages selon le jour de la semaine" role="img"></canvas></div>
+        </section>
+
+        <section class="global-section hb-methode" aria-labelledby="hb-methode-titre">
+            <h2 class="global-section-title" id="hb-methode-titre">Comment ces moyennes sont calculées</h2>
+            <ul id="hb-methode"></ul>
+        </section>
+
+        <h2 class="hb-partie" id="couts">Ce que coûte le réaménagement</h2>
+        <section class="global-section hb-intro">
+            <p>Les montants viennent des dossiers décisionnels du comité exécutif de la Ville de Montréal. Ils couvrent tout le réaménagement : chaussée, trottoirs, feux, verdissement, voies réservées aux bus, mais aussi les conduites d'eau et d'égout et le réseau électrique souterrain refaits en même temps. <strong>Aucun de ces dossiers ne chiffre séparément les pistes cyclables</strong>, sauf celui de Saint-Laurent (enveloppe du programme de pistes cyclables).</p>
+            <div id="hb-couts-resume" class="hb-resume"></div>
+        </section>
+        <div id="hb-couts" class="hb-couts"></div>
+
+        <section class="global-section" aria-labelledby="hb-sources-titre">
+            <h2 class="global-section-title" id="hb-sources-titre">Sources officielles</h2>
+            <ul class="hb-sources" id="hb-sources"></ul>
+        </section>
+    </main>
+
+    <div class="gf-info-overlay" id="gfInfoOverlay">
+      <div class="gf-info-panel" role="dialog" aria-modal="true" aria-labelledby="gfInfoTitle">
+        <button type="button" class="gf-info-close" id="gfInfoClose" aria-label="Fermer « À propos »">✕</button>
+        <h2 id="gfInfoTitle">À propos de cette page</h2>
+        <p>Les passages de cyclistes aux compteurs du Réseau express vélo (REV) du boulevard Henri-Bourassa, avec leur moyenne par jour, et les coûts du réaménagement du boulevard selon les dossiers du comité exécutif de la Ville de Montréal.</p>
+        <p><strong>Données :</strong> <a href="https://donnees.montreal.ca/fr/dataset/cyclistes" target="_blank" rel="noopener">compteurs de cyclistes</a> et <a href="https://donnees.montreal.ca/dataset/geobase" target="_blank" rel="noopener">Géobase</a> des données ouvertes de la Ville de Montréal (CC BY 4.0). <span data-copie-de="fraicheur">Données mises à jour automatiquement chaque jour</span>. Ces données sont affichées telles que publiées : certaines valeurs peuvent être incomplètes ou erronées.</p>
+        <p><strong>Initiative indépendante</strong> : ni produite ni approuvée par la Ville de Montréal.</p>
+        <p>Projet personnel et non commercial de <a href="https://gabfortin.com" target="_blank" rel="noopener">Gabriel Fortin</a> · <a href="https://www.instagram.com/gabrielfortin.mtl" target="_blank" rel="noopener">Instagram</a> · <a href="confidentialite.html">Confidentialité</a></p>
+      </div>
+    </div>
+
+    <footer class="watermark">
+        <p>Données : <a href="https://donnees.montreal.ca/fr/dataset/cyclistes" target="_blank" rel="noopener">données ouvertes de la Ville de Montréal</a> (CC BY 4.0) · coûts : dossiers du comité exécutif de la Ville de Montréal. Certaines valeurs peuvent être incomplètes ou erronées.</p>
+        <p>Initiative indépendante : ni produite ni approuvée par la Ville de Montréal.</p>
+        <p>Développé par <a href="https://gabfortin.com" target="_blank" rel="noopener">Gabriel Fortin</a> · <a href="confidentialite.html">Confidentialité</a> · v<span id="app-version"></span></p>
+    </footer>
+    <script src="assets/apropos.js?v=2.20.0"></script>
+    <script src="assets/henri-bourassa.js?v=2.20.0"></script>
+</body>
+</html>
